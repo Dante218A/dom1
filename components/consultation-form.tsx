@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowUpRight, Check } from 'lucide-react'
 
-const contactEmail = 'hello@tykho.studio'
+const contactEmail = 'hello@hugeworld.design'
 
 export function ConsultationForm() {
   const [notice, setNotice] = useState('')
