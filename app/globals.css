@@ -1680,3 +1680,27 @@ body,
   .calculator-result { margin-top: 20px !important; padding: 18px 0 !important; border-top: 1px solid #999 !important; }
   @page { margin: 14mm; }
 }
+
+.style-finder { padding-top: 100px; padding-bottom: 110px; }
+.style-finder-heading { display: grid; grid-template-columns: 1.1fr .7fr; align-items: end; gap: 50px; margin-bottom: 34px; }
+.style-finder-heading h2 { max-width: 700px; margin: 14px 0 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(38px, 5.2vw, 68px); font-weight: 400; line-height: 1.02; letter-spacing: -.045em; }
+.style-finder-heading > p { max-width: 430px; margin: 0 0 5px; color: var(--muted-foreground); font-size: 14px; line-height: 1.8; }
+.style-finder-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.style-finder-options button { min-height: 38px; padding: 0 15px; border: 1px solid var(--border); background: transparent; color: var(--foreground); font-size: 11px; cursor: pointer; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; }
+.style-finder-options button:hover, .style-finder-options button.is-active { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.style-finder-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.style-finder-card { display: block; min-width: 0; }
+.style-finder-image { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 3; background: var(--card); }
+.style-finder-image > img { object-fit: cover; transition: transform 500ms cubic-bezier(.2,.7,.2,1); }
+.style-finder-card:hover .style-finder-image > img { transform: scale(1.035); }
+.style-finder-image > span { position: absolute; right: 12px; bottom: 12px; display: grid; width: 38px; height: 38px; place-items: center; background: var(--background); color: var(--foreground); }
+.style-finder-image > span svg { width: 16px; height: 16px; }
+.style-finder-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 13px; }
+.style-finder-meta strong { font-family: Georgia, 'Times New Roman', serif; font-size: 19px; font-weight: 400; }
+.style-finder-meta small { color: var(--muted-foreground); font-size: 10px; white-space: nowrap; }
+@media (max-width: 760px) {
+  .style-finder { padding-top: 72px; padding-bottom: 78px; }
+  .style-finder-heading { grid-template-columns: 1fr; gap: 18px; }
+  .style-finder-results { grid-template-columns: 1fr; gap: 25px; }
+  .style-finder-meta { align-items: flex-start; flex-direction: column; gap: 5px; }
+}
