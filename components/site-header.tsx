@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { LanguageSwitcher } from '@/components/language-switcher'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { serviceCategories, serviceHref } from '@/lib/services'
 import { objectCategories, objectHref } from '@/lib/objects'
 import { EXAMPLE_HREF } from '@/lib/design-example'
@@ -336,6 +337,7 @@ export function SiteHeader() {
             Одеса
           </span>
           <LanguageSwitcher />
+          <ThemeToggle />
           <a className="header-phone" href={STUDIO_PHONE_HREF}>{STUDIO_PHONE}</a>
         </div>
 
