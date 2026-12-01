@@ -12,22 +12,11 @@ const socials = [
   { label: 'Pinterest', href: 'https://pinterest.com/' },
 ]
 
-const anchorLinks = [
-  { label: 'Наш підхід', href: '/#about' },
-  { label: 'Проєкти', href: '/#projects' },
-  { label: 'Послуги', href: '/#services' },
-  { label: 'Етапи роботи', href: '/#stages' },
-  { label: 'Калькулятор', href: '/#calculator' },
-  { label: 'Зв’язатися', href: '/#contact' },
-]
-
 const STUDIO_ADDRESS = 'вул. Дерибасівська, 12, Одеса'
 const MAP_EMBED = 'https://www.openstreetmap.org/export/embed.html?bbox=30.7300%2C46.4790%2C30.7520%2C46.4880&layer=mapnik&marker=46.4835%2C30.7410'
 const MAP_LINK = 'https://www.openstreetmap.org/?mlat=46.4835&mlon=30.7410#map=17/46.4835/30.7410'
 
 export function SiteFooter() {
-  const extraPages = [...siteSections.flatMap((section) => section.pages.slice(0, 1)), ...standalonePages]
-
   return (
     <footer className="site-footer" aria-labelledby="footer-title">
       <h2 id="footer-title" className="sr-only">Контакти та навігація</h2>
@@ -48,25 +37,6 @@ export function SiteFooter() {
             ))}
           </ul>
         </div>
-
-        <nav className="footer-nav" aria-label="Навігація у футері">
-          <div>
-            <p className="footer-label">На сторінці</p>
-            <ul>
-              {anchorLinks.map((link) => (
-                <li key={link.href}><a href={link.href}>{link.label}</a></li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className="footer-label">Студія</p>
-            <ul>
-              {extraPages.map((page) => (
-                <li key={page.slug}><Link href={pageHref(page.slug)}>{page.title}</Link></li>
-              ))}
-            </ul>
-          </div>
-        </nav>
 
         <address className="footer-contacts">
           <p className="footer-label">Контакти</p>
