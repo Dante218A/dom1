@@ -1182,7 +1182,9 @@ input:focus-visible + .calc-box { outline: 2px solid var(--ring); outline-offset
 
 @media (max-width: 760px) {
   .site-header { min-height: 0; padding: 16px 6vw; gap: 12px; }
-  .header-search, .header-utility { display: none; }
+  .header-search { display: none; }
+  .header-utility { display: contents; }
+  .header-utility > :not(.header-theme-toggle) { display: none; }
   .header-theme-toggle { width: 36px; min-width: 36px; min-height: 36px; padding: 0; }
   .header-theme-toggle span { display: none; }
   .wordmark { font-size: 17px; letter-spacing: 0.22em; }
