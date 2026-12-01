@@ -337,11 +337,11 @@ export function SiteHeader() {
             Одеса
           </span>
           <LanguageSwitcher />
-          <ThemeToggle />
           <a className="header-phone" href={STUDIO_PHONE_HREF}>{STUDIO_PHONE}</a>
         </div>
 
         <div className="header-actions">
+          <ThemeToggle />
           <a className="header-cta" href="/#contact">
             <span>Обговорити проєкт</span>
             <ArrowRight aria-hidden="true" />
