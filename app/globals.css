@@ -896,7 +896,7 @@ iframe.skiptranslate, .goog-te-banner-frame, #goog-gt-tt, .goog-te-balloon-frame
 
 .site-footer { width: 100%; padding: 96px 10vw 32px; background: var(--primary); color: var(--primary-foreground); }
 .site-footer > * { max-width: 1440px; margin-right: auto; margin-left: auto; }
-.footer-top { display: grid; grid-template-columns: 1.2fr 1.3fr 1fr; gap: 6vw; padding-bottom: 64px; border-bottom: 1px solid color-mix(in srgb, var(--primary-foreground) 14%, transparent); }
+.footer-top { display: grid; grid-template-columns: 1fr 1fr; gap: 6vw; padding-bottom: 64px; border-bottom: 1px solid color-mix(in srgb, var(--primary-foreground) 14%, transparent); }
 .footer-wordmark { color: var(--primary-foreground); font-size: 30px; }
 .footer-wordmark small { color: color-mix(in srgb, var(--primary-foreground) 60%, transparent); font-size: 8px; }
 .footer-brand > p { max-width: 340px; margin: 26px 0 32px; color: color-mix(in srgb, var(--primary-foreground) 66%, transparent); font-size: 14px; line-height: 1.6; }
@@ -909,7 +909,7 @@ iframe.skiptranslate, .goog-te-banner-frame, #goog-gt-tt, .goog-te-balloon-frame
 .footer-nav ul, .footer-contacts ul { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .footer-nav a { color: color-mix(in srgb, var(--primary-foreground) 78%, transparent); font-size: 14px; transition: color 180ms ease; }
 .footer-nav a:hover, .footer-nav a:focus-visible { color: var(--primary-foreground); }
-.footer-contacts { font-style: normal; }
+.footer-contacts { justify-self: end; width: min(100%, 420px); font-style: normal; }
 .footer-phone { display: block; margin-bottom: 24px; font: 400 clamp(26px, 2.2vw, 34px)/1.1 Georgia, 'Times New Roman', serif; letter-spacing: -0.02em; }
 .footer-contacts li { display: flex; align-items: start; gap: 12px; color: color-mix(in srgb, var(--primary-foreground) 74%, transparent); font-size: 14px; line-height: 1.5; }
 .footer-contacts li svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: #c9a55a; stroke-width: 1.5; }
@@ -1196,6 +1196,7 @@ input:focus-visible + .calc-box { outline: 2px solid var(--ring); outline-offset
   .form-heading { font-size: 22px; }
   .site-footer { padding: 64px 6vw 28px; }
   .footer-top { grid-template-columns: 1fr; gap: 44px; padding-bottom: 44px; }
+  .footer-contacts { justify-self: start; width: 100%; }
   .footer-map { height: 420px; margin-top: 40px; border-radius: 22px; }
   .footer-map-card { right: 14px; left: 14px; bottom: 14px; max-width: none; padding: 20px; }
   .footer-bottom { flex-wrap: wrap; }
