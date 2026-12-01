@@ -1482,3 +1482,153 @@ body,
     font-size: 11px;
   }
 }
+
+
+/* Refined mobile navigation panel */
+.site-menu {
+  right: clamp(12px, 4vw, 24px);
+  width: min(390px, calc(100vw - 24px));
+  max-height: min(78dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 24px 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-top: 2px solid var(--accent);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--accent) 10%, transparent), transparent 52%),
+    color-mix(in srgb, var(--background) 96%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 28px 70px -28px #21170f80, 0 8px 24px #21170f18;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
+  animation: mobile-menu-enter 260ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.site-menu nav {
+  gap: 0;
+}
+
+.site-menu nav > a,
+.site-menu .site-menu-toggle {
+  min-height: 52px;
+  gap: 15px;
+  padding: 11px 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  font: 400 clamp(21px, 5vw, 24px)/1.12 Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.025em;
+  transition: color 180ms ease, padding 180ms ease, border-color 180ms ease;
+}
+
+.site-menu nav > a:hover,
+.site-menu .site-menu-toggle:hover,
+.site-menu .site-menu-toggle[aria-expanded='true'] {
+  padding-left: 7px;
+  color: var(--accent);
+  border-bottom-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.site-menu nav > a > span,
+.site-menu .site-menu-toggle > span {
+  display: inline-flex;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+  font: 9px/1 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.site-menu .site-menu-toggle svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.site-menu-group > ul:not([hidden]) {
+  margin: 0 0 10px 39px;
+  padding: 10px 12px 12px;
+  border-left: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  border-radius: 0 0 0 10px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  animation: mobile-submenu-enter 180ms ease both;
+}
+
+.site-menu-group .site-menu-category {
+  padding: 5px 0 10px;
+}
+
+.site-menu-group .site-menu-category p {
+  margin: 0 0 7px;
+  font-size: 9px;
+  letter-spacing: 0.17em;
+}
+
+.site-menu nav .site-menu-group li a,
+.site-menu nav .site-menu-group .site-menu-category li a {
+  min-height: 34px;
+  padding: 7px 0;
+  font: 14px/1.35 Arial, Helvetica, sans-serif;
+  color: var(--muted-foreground);
+  transition: color 160ms ease, padding 160ms ease;
+}
+
+.site-menu nav .site-menu-group li a:hover {
+  padding-left: 4px;
+  color: var(--accent);
+}
+
+.site-menu > p {
+  margin: 17px 0 0;
+  padding: 14px 2px 0;
+  border-top: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  color: var(--muted-foreground);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+
+.site-menu > p a {
+  display: inline-block;
+  margin-top: 3px;
+  color: var(--foreground);
+  font: 13px/1.4 Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.08em;
+}
+
+@keyframes mobile-menu-enter {
+  from { opacity: 0; transform: translateY(-9px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mobile-submenu-enter {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 430px) {
+  .site-menu {
+    right: 12px;
+    width: calc(100vw - 24px);
+    max-height: min(76dvh, 720px);
+    padding: 17px 18px 15px;
+    border-radius: 18px;
+  }
+  .site-menu nav > a,
+  .site-menu .site-menu-toggle {
+    min-height: 48px;
+    font-size: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-menu,
+  .site-menu-group > ul:not([hidden]) {
+    animation: none;
+  }
+}
