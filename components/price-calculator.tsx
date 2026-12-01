@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState, type ChangeEvent } from 'react'
-import { ArrowUpRight, Check, Ruler } from 'lucide-react'
+import { ArrowUpRight, Check, Printer, Ruler } from 'lucide-react'
 import { objectCategories, objectHref } from '@/lib/objects'
 import { formatUsd, serviceCategories, serviceHref, serviceRates, type ServiceItem } from '@/lib/services'
 
@@ -284,9 +284,14 @@ export function PriceCalculator() {
             <strong>{lines.length ? `≈ ${formatUsd(total)}` : '—'}</strong>
             <span>{lines.length} {lines.length === 1 ? 'послуга' : lines.length < 5 && lines.length > 1 ? 'послуги' : 'послуг'} · {selectedType.title}</span>
           </div>
-          <a className="calculator-cta" href="#contact" aria-label="Обговорити розрахунок із дизайнером">
-            <span>Обговорити розрахунок</span><ArrowUpRight aria-hidden="true" />
-          </a>
+          <div className="calculator-result-actions">
+            <button className="calculator-print" type="button" onClick={() => window.print()}>
+              <Printer aria-hidden="true" /> Зберегти PDF
+            </button>
+            <a className="calculator-cta" href="#contact" aria-label="Обговорити розрахунок із дизайнером">
+              <span>Обговорити розрахунок</span><ArrowUpRight aria-hidden="true" />
+            </a>
+          </div>
         </div>
         <p className="calculator-disclaimer">Це попередня оцінка. Ціни в доларах США за ринком Одеси; оплата можлива в гривнях за курсом НБУ на день платежу. Точна вартість залежить від складу робіт і обговорюється після знайомства з проєктом.</p>
       </div>
