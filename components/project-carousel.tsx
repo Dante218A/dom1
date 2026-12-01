@@ -1,10 +1,12 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 
 type Project = {
+  id: string
   number: string
   name: string
   style: string
@@ -123,7 +125,7 @@ export function ProjectCarousel({ projects }: ProjectCarouselProps) {
               aria-roledescription="слайд"
               aria-label={`${index + 1} з ${projects.length}: ${project.name}`}
             >
-              <a className="project-card" href="#contact">
+              <Link className="project-card" href={`/proekty/${project.id}`} aria-label={`Детальніше про проєкт: ${project.name}`}>
                 <div className="project-image-wrap">
                   <Image src={project.image} alt={project.alt} fill sizes="(max-width: 760px) 88vw, 72vw" />
                   <span className="project-number">{project.number}</span>
@@ -134,7 +136,7 @@ export function ProjectCarousel({ projects }: ProjectCarouselProps) {
                   <div><h3>{project.name}</h3><p>{project.type}</p></div>
                   <span>{project.area}</span>
                 </div>
-              </a>
+              </Link>
             </article>
           ))}
         </div>
