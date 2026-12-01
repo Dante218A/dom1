@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { ConsultationForm } from '@/components/consultation-form'
 import { PriceCalculator } from '@/components/price-calculator'
 import { ProjectCarousel } from '@/components/project-carousel'
+import { StyleFinder } from '@/components/style-finder'
 import { HeroPhotoCarousel } from '@/components/hero-photo-carousel'
 import { HeroStamp } from '@/components/hero-stamp'
 import { SiteHeader } from '@/components/site-header'
@@ -94,6 +95,8 @@ export function StudioLanding() {
       <StagesSection />
 
       <ProjectCarousel projects={projects} />
+
+      <StyleFinder />
 
       <TestimonialsSection />
 
