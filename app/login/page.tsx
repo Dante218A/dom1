@@ -1,14 +1,27 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, LockKeyhole, LoaderCircle, ShieldCheck } from 'lucide-react'
+
+const authMessages: Record<string, string> = {
+  invalid_invite: 'Посилання запрошення неповне або недійсне. Попросіть студію надіслати нове.',
+  auth_not_configured: 'Авторизація ще не налаштована на сервері. Повідомте адміністратора.',
+  invite_expired: 'Термін дії запрошення минув. Попросіть студію надіслати нове.',
+  invalid_session: 'Не вдалося підтвердити запрошення. Спробуйте відкрити лист ще раз.',
+  auth_unavailable: 'Сервіс авторизації тимчасово недоступний. Спробуйте пізніше.',
+}
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('error')
+    if (code && authMessages[code]) setError(authMessages[code])
+  }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
