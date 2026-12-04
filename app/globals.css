@@ -1704,3 +1704,24 @@ body,
   .style-finder-results { grid-template-columns: 1fr; gap: 25px; }
   .style-finder-meta { align-items: flex-start; flex-direction: column; gap: 5px; }
 }
+
+
+/* Consultation form submission states and anti-spam honeypot */
+.form-honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.submit-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.form-notice--error {
+  color: #ffb0a8;
+}
