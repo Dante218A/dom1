@@ -26,7 +26,7 @@ export default function BookingPage() {
       day: '2-digit',
     }).formatToParts(new Date())
     setMinimumDate(
-      \`\${parts.find((part) => part.type === 'year')?.value}-\${parts.find((part) => part.type === 'month')?.value}-\${parts.find((part) => part.type === 'day')?.value}\`,
+      `${parts.find((part) => part.type === 'year')?.value}-${parts.find((part) => part.type === 'month')?.value}-${parts.find((part) => part.type === 'day')?.value}`,
     )
   }, [])
 
@@ -186,7 +186,7 @@ export default function BookingPage() {
               </button>
               <p className="booking-privacy">Надсилаючи форму, ви погоджуєтесь на обробку контактних даних для зв’язку щодо консультації.</p>
               {notice && (
-                <p className={\`booking-notice booking-notice--\${status}\`} role="status">
+                <p className={`booking-notice booking-notice--${status}`} role="status">
                   {status === 'success' && <Check aria-hidden="true" />}
                   {notice}
                 </p>
