@@ -12,8 +12,11 @@ The public publishable key is intentionally not committed to this repository. Co
 
 - `NEXT_PUBLIC_SUPABASE_URL` = `https://cuauctrgpalmxuopywzj.supabase.co`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = the project's `sb_publishable_...` key from Supabase Connect / API Keys
+- `NEXT_PUBLIC_SITE_URL` = the exact Production domain assigned to this Vercel project, including `https://` (do not assume the default `*.vercel.app` alias)
 
 For local development, copy `.env.example` to `.env.local` and fill in the same values. Never commit `.env.local`. Never put an `sb_secret_...` key or database password in a `NEXT_PUBLIC_` variable or browser code.
+
+**Important URL alignment:** the Vercel Production domain, `NEXT_PUBLIC_SITE_URL`, Supabase Authentication → URL Configuration → Site URL, and the allowed Redirect URLs must all use the same live production hostname. Add `https://YOUR-PRODUCTION-DOMAIN/auth/confirm` to Supabase Redirect URLs. The invite confirmation route now uses the incoming host as a safe fallback instead of redirecting to a hard-coded, potentially stale Vercel alias.
 
 ## Secure backend foundation
 
@@ -37,10 +40,9 @@ For local development, copy `.env.example` to `.env.local` and fill in the same 
 
 The current /cabinet page is explicitly marked as a preview. Comment entry is local UI state only, file download controls are disabled, and payment values are illustrative. The Supabase project URL and publishable key have been supplied, but this alone does not activate authentication or connect the portal. Do not enter real client information until the application integration, RLS policies and private file delivery are implemented and tested.
 
-
 ## First administrator account
 
-The application now includes an invite-only sign-in at `/login` and a server-rendered protected entry at `/admin`. No public sign-up route exists.
+The application includes an invite-only sign-in at `/login` and a server-rendered protected entry at `/admin`. No public sign-up route exists.
 
 To provision the first administrator safely:
 
@@ -61,4 +63,14 @@ set full_name = excluded.full_name,
 
 Run this SQL only for a trusted staff account from the Supabase SQL Editor. Never expose a database password or secret key in the browser, repository, or chat. Keep public sign-ups disabled.
 
-The current admin page is a protected entry/dashboard shell, not yet the complete client-management interface. Access tokens are stored in an HttpOnly, Secure-in-production, SameSite=Lax cookie and are not exposed to client JavaScript. This first iteration does not yet implement refresh-token rotation; users may need to sign in again when the access token expires. Before using real client data, complete security review of the existing RLS/storage policies and add automated tests for role isolation.
+The admin page is currently a protected entry/dashboard shell, not yet the complete client-management interface. Access tokens are stored in an HttpOnly, Secure-in-production, SameSite=Lax cookie and are not exposed to client JavaScript. This first iteration does not yet implement refresh-token rotation; users may need to sign in again when the access token expires. Before using real client data, complete security review of the existing RLS/storage policies and add automated tests for role isolation.
+
+## Invitation email template
+
+For the custom confirmation handler, configure the Supabase invite email template to link to the application with the token hash, for example:
+
+```html
+<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite">Accept invitation</a>
+```
+
+Ensure the Supabase Site URL is the same production hostname as `NEXT_PUBLIC_SITE_URL`, and that the confirmation URL is allowed in Redirect URLs.
