@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const isBookingRequest = Boolean(bookingDate || bookingTime || meetingFormat)
 
   if (isBookingRequest) {
-    const dateMatch = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(bookingDate)
+    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(bookingDate)
     const timeIsValid = /^(?:10:00|11:30|13:00|14:30|16:00)$/.test(bookingTime)
     const formatIsValid = meetingFormat === 'online' || meetingFormat === 'offline'
     const validDate = dateMatch
