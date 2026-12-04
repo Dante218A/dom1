@@ -28,7 +28,7 @@ export default function ClientCabinetPage() {
  const [messages,setMessages]=useState<string[]>([])
  return <main><SiteHeader/><section className="section-shell cabinet-page">
   <div className="cabinet-topline"><Link href="/" className="cabinet-back"><ArrowLeft/> На головну</Link><span className="cabinet-secure"><LockKeyhole/> Особистий простір клієнта</span></div>
-  <div className="cabinet-demo-notice"><ShieldCheck/><div><strong>Попередній перегляд кабінету</strong><span>Нижче наведені демонстраційні дані. Персональний доступ відкривається студією після підключення захищеного облікового запису.</span></div></div>
+  <div className="cabinet-demo-notice"><ShieldCheck/><div><strong>Попередній перегляд кабінету</strong><span>Нижче наведені демонстраційні дані. Персональний доступ відкривається студією після підключення захищеного облікового запису.</span></div><Link href="/login" className="cabinet-login-link"><LockKeyhole/> Увійти до кабінету <ArrowUpRight/></Link></div>
   <header className="cabinet-heading"><div><p className="eyebrow"><span className="eyebrow-dot"/> CLIENT SPACE · 01</p><h1>Ваш проєкт —<br/><em>на одному місці.</em></h1><p>Статус робіт, файли, обговорення та фінансова інформація — у зручному особистому просторі.</p></div>
    <div className="cabinet-project-card"><span className="cabinet-project-label">ПОТОЧНИЙ ПРОЄКТ</span><strong>Квартира · Французький бульвар</strong><small>Одеса · 86 м² · Дизайн інтер’єру</small><div className="cabinet-progress"><span style={{width:'42%'}}/></div><div className="cabinet-progress-meta"><span>Загальний прогрес</span><strong>42%</strong></div></div>
   </header>
