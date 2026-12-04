@@ -36,3 +36,29 @@ For local development, copy `.env.example` to `.env.local` and fill in the same 
 ## Important
 
 The current /cabinet page is explicitly marked as a preview. Comment entry is local UI state only, file download controls are disabled, and payment values are illustrative. The Supabase project URL and publishable key have been supplied, but this alone does not activate authentication or connect the portal. Do not enter real client information until the application integration, RLS policies and private file delivery are implemented and tested.
+
+
+## First administrator account
+
+The application now includes an invite-only sign-in at `/login` and a server-rendered protected entry at `/admin`. No public sign-up route exists.
+
+To provision the first administrator safely:
+
+1. In Supabase Dashboard, open Authentication → Users and use **Invite user** for the administrator's own email address. Complete the invitation and set a password using the Supabase email flow.
+2. In SQL Editor, run the following statement after replacing the email and display name with the invited account's exact details:
+
+```sql
+insert into public.client_profiles (id, full_name, role)
+select id, 'Studio Administrator', 'admin'
+from auth.users
+where lower(email) = lower('admin@example.com')
+on conflict (id) do update
+set full_name = excluded.full_name,
+    role = 'admin';
+```
+
+3. Sign in at `/login`. The account will reach `/admin` only if its profile role is `admin` or `staff`.
+
+Run this SQL only for a trusted staff account from the Supabase SQL Editor. Never expose a database password or secret key in the browser, repository, or chat. Keep public sign-ups disabled.
+
+The current admin page is a protected entry/dashboard shell, not yet the complete client-management interface. Access tokens are stored in an HttpOnly, Secure-in-production, SameSite=Lax cookie and are not exposed to client JavaScript. This first iteration does not yet implement refresh-token rotation; users may need to sign in again when the access token expires. Before using real client data, complete security review of the existing RLS/storage policies and add automated tests for role isolation.
