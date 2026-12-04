@@ -3,11 +3,24 @@ import { AUTH_COOKIE_NAME } from '@/lib/supabase-auth'
 
 const allowedTypes = new Set(['invite', 'signup', 'email', 'recovery', 'magiclink', 'email_change'])
 
+function getSiteUrl(requestUrl: URL) {
+  const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL
+  if (!configuredUrl) return requestUrl.origin
+
+  try {
+    const parsed = new URL(configuredUrl)
+    if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost') return requestUrl.origin
+    return parsed.origin
+  } catch {
+    return requestUrl.origin
+  }
+}
+
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)
+  const siteUrl = getSiteUrl(requestUrl)
   const tokenHash = requestUrl.searchParams.get('token_hash')
   const type = requestUrl.searchParams.get('type') || 'invite'
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://dom1.vercel.app'
 
   if (!tokenHash || !allowedTypes.has(type)) {
     return NextResponse.redirect(new URL('/login?error=invalid_invite', siteUrl))
@@ -39,7 +52,7 @@ export async function GET(request: Request) {
     const result = NextResponse.redirect(new URL('/admin', siteUrl))
     result.cookies.set(AUTH_COOKIE_NAME, session.access_token, {
       httpOnly: true,
-      secure: true,
+      secure: siteUrl.startsWith('https://'),
       sameSite: 'lax',
       path: '/',
       maxAge: Math.min(Math.max(session.expires_in ?? 3600, 60), 3600),
