@@ -20,7 +20,7 @@ For local development, copy `.env.example` to `.env.local` and fill in the same 
 
 ## Secure backend foundation
 
-1. In the Supabase Dashboard, open SQL Editor and run `supabase/migrations/20261204_client_portal.sql`.
+1. In the Supabase Dashboard, open SQL Editor and run `supabase/migrations/20261204_client_portal.sql`, then `supabase/migrations/202612041200_client_profiles_grants.sql`. Without the second file signed-in users cannot read their profile, and the admin sign-in fails with a "profile unavailable" error.
 2. Keep the `client-project-files` storage bucket private.
 3. In Authentication settings, disable public sign-ups and use email invitations only.
 4. Do not invite real clients yet. The migration creates the data model and initial RLS policies, but these policies still need a production security review and test with separate client/staff accounts.
