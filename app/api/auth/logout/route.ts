@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { AUTH_COOKIE_NAME } from '@/lib/supabase-auth'
 
-export async function POST() {
-  const response = NextResponse.json({ ok: true })
+export async function POST(request: Request) {
+  const response = NextResponse.redirect(new URL('/login', request.url), { status: 303 })
   response.cookies.set(AUTH_COOKIE_NAME, '', {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
