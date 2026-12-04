@@ -21,11 +21,15 @@ type BrandLogoProps = {
 
 export function BrandLogo({ tone = 'dark', className }: BrandLogoProps) {
   return (
-    <span className={['brand-logo', `brand-logo--${tone}`, className].filter(Boolean).join(' ')}>
+    <span
+      className={['brand-logo', 'notranslate', `brand-logo--${tone}`, className].filter(Boolean).join(' ')}
+      translate="no"
+      lang="en"
+    >
       <BrandMark />
-      <span className="brand-logo-text">
-        <span className="brand-logo-name">Huge World</span>
-        <span className="brand-logo-sub">of design</span>
+      <span className="brand-logo-text" translate="no">
+        <span className="brand-logo-name" translate="no">Huge World</span>
+        <span className="brand-logo-sub" translate="no">of design</span>
       </span>
     </span>
   )
