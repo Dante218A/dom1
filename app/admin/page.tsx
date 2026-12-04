@@ -1,13 +1,15 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { getAuthenticatedProfile } from '@/lib/supabase-auth'
+import { getAuthState } from '@/lib/supabase-auth'
 import { ArrowUpRight, FolderKanban, Users, ShieldCheck, LogOut } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminPage() {
-  const profile = await getAuthenticatedProfile()
-  if (!profile) redirect('/login')
+  const state = await getAuthState()
+  if (state.status === 'signed_out') redirect('/login')
+  if (state.status !== 'ok') redirect(`/login?error=${state.status === 'not_configured' ? 'auth_not_configured' : state.status}`)
+  const { profile } = state
   if (profile.role !== 'admin' && profile.role !== 'staff') redirect('/cabinet')
 
   return (
