@@ -24,7 +24,7 @@ const comparisons: Comparison[] = [
     title: 'Квартира для життя',
     category: 'Житловий інтер’єр · Вітальня',
     description: 'Переосмислення застарілого простору: більше світла, природні фактури та продумане зберігання.',
-    before: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1500&q=85',
+    before: 'https://admin.golos.ua/images/items/2019-01/29/wnTP9Swlpne8G149/img_top.jpg',
     after: '/project-apartment.png',
     beforeAlt: 'Вітальня до оновлення',
     afterAlt: 'Оновлений дизайн квартири',
@@ -34,7 +34,7 @@ const comparisons: Comparison[] = [
     title: 'Простір гостинності',
     category: 'Комерційний інтер’єр · Кав’ярня',
     description: 'Звичайне приміщення перетворюється на затишне місце зустрічей із виразним характером.',
-    before: 'https://images.unsplash.com/photo-1554118811-1e0d58224f ಸಮ?auto=format&fit=crop&w=1500&q=85',
+    before: 'https://cdn.decorilla.com/images/1600/88f11c58-60ac-4d51-a240-c7d49162492c/Boho-Style-Small-Cafe-Interior-Design-Before-Photo.jpg?cv=1',
     after: '/project-cafe.png',
     beforeAlt: 'Приміщення кав’ярні до оновлення',
     afterAlt: 'Дизайн інтер’єру кав’ярні',
@@ -44,7 +44,7 @@ const comparisons: Comparison[] = [
     title: 'Сучасний сімейний дім',
     category: 'Житловий інтер’єр · Приватний будинок',
     description: 'Тепла палітра, природні матеріали та цілісна атмосфера для щоденного комфорту.',
-    before: 'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1500&q=85',
+    before: 'https://ireland.apollo.olxcdn.com/v1/files/tje4v36qx3gr2-UA/image%3Bs%3D1000x750',
     after: '/project-house.png',
     beforeAlt: 'Інтер’єр будинку до оновлення',
     afterAlt: 'Оновлений інтер’єр приватного будинку',
@@ -54,7 +54,7 @@ const comparisons: Comparison[] = [
     title: 'Новий погляд на простір',
     category: 'Дизайн інтер’єру · Загальна зона',
     description: 'Лаконічне планування, правильне освітлення та деталі, що об’єднують інтер’єр.',
-    before: 'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1500&q=85',
+    before: 'https://st.dg-home.ru/upload/blog_editor/408/fyl0suqchqex9ho90i832zxy3jcbn0me/1.jpg',
     after: '/studio-hero.png',
     beforeAlt: 'Простір до дизайнерського оновлення',
     afterAlt: 'Інтер’єр після дизайнерського оновлення',
@@ -169,7 +169,7 @@ export default function BeforeAfterPage() {
           </Link>
         </aside>
         <p className="pb-8 text-xs leading-6 text-[var(--muted-foreground)]">
-          Візуальні приклади демонструють напрямок трансформації. Для публікації реальних кейсів можна замінити зображення на фото об’єктів студії.
+          Зображення «до» показують типові порожні приміщення на старті ремонту, а «після» — готові інтер’єри. Це ілюстративні приклади, а не фото одного й того самого об’єкта.
         </p>
       </section>
       <SiteFooter />
