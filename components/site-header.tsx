@@ -36,6 +36,7 @@ const navItems: NavItem[] = [
   { kind: 'mega', label: 'Послуги та ціни', id: 'services' },
   { kind: 'link', label: 'Наші роботи', href: '/#projects' },
   { kind: 'link', label: 'Приклади проєкту', href: EXAMPLE_HREF },
+  { kind: 'link', label: 'До / після', href: '/do-pislia' },
   { kind: 'mega', label: 'Об’єкти', id: 'objects' },
   { kind: 'link', label: 'Відгуки', href: pageHref('vidhuky'), menuOnly: true },
   { kind: 'link', label: 'Калькулятор', href: '/#calculator' },
