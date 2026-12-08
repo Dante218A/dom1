@@ -1,4 +1,5 @@
 import { Analytics } from '@vercel/analytics/next'
+import { PageViewTracker } from '@/components/page-view-tracker'
 import Script from 'next/script'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
@@ -43,6 +44,7 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         {children}
+        <PageViewTracker />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { AUTH_COOKIE_NAME } from '@/lib/supabase-auth'
+import { AUTH_COOKIE_NAME, recordLoginEvent } from '@/lib/supabase-auth'
 
 interface LoginPayload {
   email?: unknown
@@ -48,6 +48,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Сервіс авторизації повернув некоректну відповідь.' }, { status: 502 })
     }
 
+    await recordLoginEvent(session.access_token, 'password')
     const result = NextResponse.json({ ok: true })
     result.cookies.set(AUTH_COOKIE_NAME, session.access_token, {
       httpOnly: true,

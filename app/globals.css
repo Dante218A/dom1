@@ -1857,6 +1857,24 @@ body,
 .admin-cards article>span{font-size:12px}
 .admin-cards article>strong{font:400 25px Georgia,serif}
 .admin-cards article>small{color:var(--muted-foreground);font-size:10px;line-height:1.6}
+.admin-stats{margin:0 0 30px}
+.admin-stats h2{display:flex;align-items:center;gap:9px;margin:0 0 14px;font:400 26px Georgia,serif;letter-spacing:-.02em}
+.admin-stats h2 svg{color:var(--accent)}
+.admin-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.admin-stat-grid article{display:flex;min-width:0;flex-direction:column;gap:8px;padding:18px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.admin-stat-grid span{color:var(--muted-foreground);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.admin-stat-grid strong{font:400 34px Georgia,serif;font-variant-numeric:tabular-nums}
+.admin-stat-grid small{color:var(--muted-foreground);font-size:11px}
+.admin-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.admin-table{width:100%;border-collapse:collapse;font-size:12px}
+.admin-table caption{padding:14px 16px 4px;color:var(--muted-foreground);font-size:11px;text-align:left}
+.admin-table th,.admin-table td{padding:11px 16px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+.admin-table th{color:var(--muted-foreground);font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+.admin-table td:not(:first-child),.admin-table th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.admin-table tbody tr:last-child td{border-bottom:0}
+.admin-table code,.admin-muted code{font-size:11px}
+.admin-muted{color:var(--muted-foreground);font-size:12px;line-height:1.7}
+@media(max-width:760px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .admin-notice{display:flex;gap:12px;padding:17px;border:1px solid var(--border);border-radius:12px;color:var(--muted-foreground)}
 .admin-notice svg{flex:0 0 auto;color:var(--accent)}
 .admin-notice p{margin:0;font-size:11px;line-height:1.7}

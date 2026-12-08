@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { AUTH_COOKIE_NAME } from '@/lib/supabase-auth'
+import { AUTH_COOKIE_NAME, recordLoginEvent } from '@/lib/supabase-auth'
 import { getSiteUrl } from '@/lib/site-url'
 
 const allowedTypes = new Set(['invite', 'signup', 'email', 'recovery', 'magiclink', 'email_change'])
@@ -37,6 +37,7 @@ export async function GET(request: Request) {
       return NextResponse.redirect(new URL('/login?error=invalid_session', siteUrl))
     }
 
+    await recordLoginEvent(session.access_token, 'invite')
     const result = NextResponse.redirect(new URL('/admin', siteUrl))
     result.cookies.set(AUTH_COOKIE_NAME, session.access_token, {
       httpOnly: true,

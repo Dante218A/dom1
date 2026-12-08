@@ -86,3 +86,11 @@ Supabase configuration:
 3. Keep public sign-ups disabled. A Google account then signs in only when a user with the same email already exists (for example, one invited by the studio); Supabase links the Google identity to that user. Unknown Google accounts get a "no access" message.
 
 Access is still decided by `client_profiles.role`: Google sign-in only proves who the user is.
+
+## Visit counter and sign-in log
+
+Run `supabase/migrations/202612081200_site_analytics.sql` in the SQL Editor. It creates `page_views` and `login_events`, lets visitors and signed-in users only insert rows, and adds `admin_visit_stats()` and `admin_login_stats()`, which only staff can call.
+
+- Every page a visitor opens is recorded by `/api/track` with a random visitor id kept in the `dom1_vid` cookie. No names, emails or IP addresses are stored for anonymous visitors.
+- Password, Google and invite sign-ins add a row to `login_events`.
+- `/admin` shows visitors and page views for today, 7 days, 30 days and all time, the top pages, and each signed-in user's sign-in count, last sign-in and method.

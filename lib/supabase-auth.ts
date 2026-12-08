@@ -72,3 +72,29 @@ export async function getAuthenticatedProfile(): Promise<AuthenticatedProfile | 
 }
 
 export const AUTH_COOKIE_NAME = COOKIE_NAME
+
+export async function getAccessToken() {
+  return (await cookies()).get(COOKIE_NAME)?.value ?? null
+}
+
+// Adds a row to the sign-in log. Failures are ignored so that a missing
+// table or a network hiccup never blocks the sign-in itself.
+export async function recordLoginEvent(accessToken: string, provider: 'password' | 'google' | 'invite') {
+  const config = getSupabaseConfig()
+  if (!config) return
+  try {
+    await fetch(`${config.url}/rest/v1/login_events`, {
+      method: 'POST',
+      headers: {
+        apikey: config.key,
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ provider }),
+      cache: 'no-store',
+    })
+  } catch {
+    // ignore
+  }
+}
