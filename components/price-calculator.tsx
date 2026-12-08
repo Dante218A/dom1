@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { ArrowUpRight, Check, ChevronDown, Printer, Ruler } from 'lucide-react'
 import { objectCategories, objectHref } from '@/lib/objects'
 import { formatUsd, serviceCategories, serviceHref, serviceRates, type ServiceItem } from '@/lib/services'
@@ -28,13 +28,6 @@ export function PriceCalculator() {
   const [typeSlug, setTypeSlug] = useState(objectCategories[0].types[0].slug)
   const [selected, setSelected] = useState<string[]>(defaultSelection)
   const [openGroup, setOpenGroup] = useState(serviceCategories[0].slug)
-  const hoverTimer = useRef<number | undefined>(undefined)
-  const previewGroup = (slug: string) => {
-    window.clearTimeout(hoverTimer.current)
-    if (!window.matchMedia('(hover: hover)').matches) return
-    hoverTimer.current = window.setTimeout(() => setOpenGroup(slug), 220)
-  }
-  const cancelPreview = () => window.clearTimeout(hoverTimer.current)
   const [quantities, setQuantities] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       Object.entries(serviceRates)
@@ -171,8 +164,6 @@ export function PriceCalculator() {
                 <fieldset
                   className={`calc-group${openGroup === category.slug ? ' is-open' : ''}`}
                   key={category.slug}
-                  onMouseEnter={() => previewGroup(category.slug)}
-                  onMouseLeave={cancelPreview}
                 >
                   <legend className="sr-only">{category.title}</legend>
                   <div className="calc-group-head">
@@ -181,7 +172,7 @@ export function PriceCalculator() {
                       className="calc-group-open"
                       aria-expanded={openGroup === category.slug}
                       aria-controls={`calc-items-${category.slug}`}
-                      onClick={() => setOpenGroup(category.slug)}
+                      onClick={() => setOpenGroup(openGroup === category.slug ? '' : category.slug)}
                     >
                       <span className="calc-group-index">{String(index + 1).padStart(2, '0')}</span>
                       <span className="calc-group-title">{category.title}</span>

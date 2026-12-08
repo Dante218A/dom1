@@ -2168,6 +2168,11 @@ body,
 .calc-group-chevron { width: 16px; height: 16px; flex: 0 0 auto; color: var(--muted-foreground); transition: transform .5s cubic-bezier(.2,.8,.2,1), color .3s ease; }
 .calc-group.is-open .calc-group-chevron { transform: rotate(180deg); color: var(--accent); }
 .calc-group-open:hover .calc-group-title { color: var(--accent); }
+@media (hover: hover) {
+  .calc-group:not(.is-open):hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); box-shadow: 0 16px 34px -28px rgb(40 26 16 / 45%); }
+  .calc-group:not(.is-open):hover .calc-group-head { background: color-mix(in srgb, var(--accent) 6%, var(--muted)); }
+  .calc-group:not(.is-open) .calc-group-open:hover .calc-group-chevron { color: var(--accent); transform: translateY(3px); }
+}
 .calc-group-title { transition: color .3s ease; }
 .calc-items-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .6s cubic-bezier(.2,.8,.2,1); }
 .calc-items-wrap > .calc-items { min-height: 0; overflow: hidden; }
