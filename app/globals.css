@@ -2011,3 +2011,60 @@ body,
 .admin-requests-alert{margin-bottom:14px;border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
 .admin-requests-alert .cabinet-panel-heading{margin:0}
 @media (max-width:640px){.admin-request-head{flex-direction:column}}
+
+/* ---------- Motion: scroll reveal, Ken Burns, parallax, page transitions ---------- */
+@keyframes reveal-up {
+  from { opacity: 0; translate: 0 40px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes ken-burns {
+  from { scale: 1; }
+  to { scale: 1.09; }
+}
+@keyframes parallax-shift {
+  from { translate: 0 -7%; }
+  to { translate: 0 7%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Sections and their cards rise into place as they scroll into view. */
+  @supports (animation-timeline: view()) {
+    .section-shell > :not(.advantages-grid, .faq-list, .service-groups, .testimonial-list),
+    .advantages-grid > li,
+    .faq-list > *,
+    .service-groups > *,
+    .contact-copy,
+    .contact-form-wrap,
+    .project-detail-story,
+    .project-detail-facts {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 60%;
+    }
+
+    /* Photos drift slightly slower than the page for a sense of depth. */
+    .intro-photo img,
+    .project-detail-image img {
+      scale: 1.16;
+      animation: parallax-shift linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+
+  /* Slow camera push on the hero photo that is showing. */
+  .hero-slide.is-active .hero-image {
+    animation: ken-burns 14s ease-out both;
+  }
+
+  /* Gentle crossfade between pages. */
+  ::view-transition-old(root) { animation-duration: 260ms; }
+  ::view-transition-new(root) { animation-duration: 320ms; }
+  ::view-transition-group(.project-photo) { animation-duration: 520ms; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}

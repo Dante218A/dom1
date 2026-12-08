@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { PageViewTracker } from '@/components/page-view-tracker'
 import { Snowfall } from '@/components/snowfall'
 import Script from 'next/script'
+import { ViewTransition } from 'react'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
@@ -70,7 +71,7 @@ export default function RootLayout({
         <Script src="/theme-init.js" strategy="beforeInteractive" />
       </head>
       <body className="antialiased">
-        {children}
+        <ViewTransition>{children}</ViewTransition>
         <PageViewTracker />
         <Snowfall />
         {process.env.NODE_ENV === 'production' && <Analytics />}

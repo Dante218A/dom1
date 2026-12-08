@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ViewTransition } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
@@ -56,7 +57,9 @@ export default async function ProjectDetailPage({ params }: PageProps) {
         </header>
 
         <figure className="project-detail-image">
-          <Image src={project.image} alt={project.alt} fill priority sizes="(max-width: 900px) 100vw, 90vw" />
+          <ViewTransition name={`project-photo-${project.id}`} share="project-photo" default="none">
+            <Image src={project.image} alt={project.alt} fill priority sizes="(max-width: 900px) 100vw, 90vw" />
+          </ViewTransition>
           <figcaption>{project.alt}</figcaption>
         </figure>
 

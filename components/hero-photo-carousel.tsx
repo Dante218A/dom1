@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { CountUp } from '@/components/count-up'
 
 const slides = [
   {
@@ -83,9 +84,9 @@ export function HeroPhotoCarousel() {
         <span>{slides[activeIndex].caption}</span>
       </div>
       <dl className="hero-stats">
-        <div><dt>Реалізованих проєктів</dt><dd>120+</dd></div>
-        <div><dt>Років досвіду</dt><dd>8</dd></div>
-        <div><dt>Міст і країн</dt><dd>15+</dd></div>
+        <div><dt>Реалізованих проєктів</dt><dd><CountUp value="120+" /></dd></div>
+        <div><dt>Років досвіду</dt><dd><CountUp value="8" /></dd></div>
+        <div><dt>Міст і країн</dt><dd><CountUp value="15+" /></dd></div>
       </dl>
 
       <div className="hero-carousel-controls" role="group" aria-label="Керування каруселлю">

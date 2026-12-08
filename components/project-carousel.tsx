@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, ViewTransition, type KeyboardEvent } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 
 type Project = {
@@ -127,7 +127,9 @@ export function ProjectCarousel({ projects }: ProjectCarouselProps) {
             >
               <Link className="project-card" href={`/proekty/${project.id}`} aria-label={`Детальніше про проєкт: ${project.name}`}>
                 <div className="project-image-wrap">
-                  <Image src={project.image} alt={project.alt} fill sizes="(max-width: 760px) 88vw, 72vw" />
+                  <ViewTransition name={`project-photo-${project.id}`} share="project-photo" default="none">
+                    <Image src={project.image} alt={project.alt} fill sizes="(max-width: 760px) 88vw, 72vw" />
+                  </ViewTransition>
                   <span className="project-number">{project.number}</span>
                   <span className="project-style">{project.style}</span>
                   <span className="project-arrow" aria-hidden="true"><ArrowUpRight /></span>
