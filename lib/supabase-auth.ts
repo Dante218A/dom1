@@ -1,3 +1,4 @@
+import { ACCESS_COOKIE } from '@/lib/auth-session'
 import { cookies } from 'next/headers'
 
 export interface AuthenticatedProfile {
@@ -7,7 +8,7 @@ export interface AuthenticatedProfile {
   role: 'client' | 'staff' | 'admin'
 }
 
-const COOKIE_NAME = 'dom1_access_token'
+const COOKIE_NAME = ACCESS_COOKIE
 
 function getSupabaseConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL

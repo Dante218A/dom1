@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
-import { AUTH_COOKIE_NAME, recordLoginEvent } from '@/lib/supabase-auth'
+import { setSessionCookies, type SupabaseSession } from '@/lib/auth-session'
+import { recordLoginEvent } from '@/lib/supabase-auth'
 import { getSiteUrl } from '@/lib/site-url'
 
 const PKCE_COOKIE_NAME = 'dom1_pkce_verifier'
@@ -47,18 +48,12 @@ export async function GET(request: Request) {
     })
     if (!response.ok) return redirectTo('/login?error=google_failed')
 
-    const session = await response.json() as { access_token?: string; expires_in?: number }
+    const session = await response.json() as SupabaseSession
     if (!session.access_token) return redirectTo('/login?error=invalid_session')
 
     await recordLoginEvent(session.access_token, 'google')
     const result = redirectTo('/admin')
-    result.cookies.set(AUTH_COOKIE_NAME, session.access_token, {
-      httpOnly: true,
-      secure: siteUrl.startsWith('https://'),
-      sameSite: 'lax',
-      path: '/',
-      maxAge: Math.min(Math.max(session.expires_in ?? 3600, 60), 3600),
-    })
+    setSessionCookies(result, session, siteUrl.startsWith('https://'))
     return result
   } catch {
     return redirectTo('/login?error=auth_unavailable')

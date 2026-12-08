@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { AUTH_COOKIE_NAME, recordLoginEvent } from '@/lib/supabase-auth'
+import { setSessionCookies, type SupabaseSession } from '@/lib/auth-session'
+import { recordLoginEvent } from '@/lib/supabase-auth'
 import { getSiteUrl } from '@/lib/site-url'
 
 const allowedTypes = new Set(['invite', 'signup', 'email', 'recovery', 'magiclink', 'email_change'])
@@ -32,20 +33,14 @@ export async function GET(request: Request) {
       return NextResponse.redirect(new URL('/login?error=invite_expired', siteUrl))
     }
 
-    const session = await response.json() as { access_token?: string; expires_in?: number }
+    const session = await response.json() as SupabaseSession
     if (!session.access_token) {
       return NextResponse.redirect(new URL('/login?error=invalid_session', siteUrl))
     }
 
     await recordLoginEvent(session.access_token, 'invite')
     const result = NextResponse.redirect(new URL('/admin', siteUrl))
-    result.cookies.set(AUTH_COOKIE_NAME, session.access_token, {
-      httpOnly: true,
-      secure: siteUrl.startsWith('https://'),
-      sameSite: 'lax',
-      path: '/',
-      maxAge: Math.min(Math.max(session.expires_in ?? 3600, 60), 3600),
-    })
+    setSessionCookies(result, session, siteUrl.startsWith('https://'))
     return result
   } catch {
     return NextResponse.redirect(new URL('/login?error=auth_unavailable', siteUrl))
