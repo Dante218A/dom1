@@ -29,7 +29,20 @@ export function ServicesSection() {
         <p className="services-copy">Оберіть повний проєкт або окремий етап — ми підберемо формат саме під ваш простір, бюджет і темп.</p>
         <nav className="services-toc" aria-label="Категорії послуг">
           {serviceCategories.map((category, index) => (
-            <a href={`#${category.slug}`} key={category.slug} onClick={() => reveal(category.slug)}>
+            <a
+              href={`#${category.slug}`}
+              key={category.slug}
+              className={open.includes(category.slug) ? 'is-open' : undefined}
+              aria-expanded={open.includes(category.slug)}
+              onClick={(event) => {
+                if (open.includes(category.slug)) {
+                  event.preventDefault()
+                  toggle(category.slug)
+                } else {
+                  reveal(category.slug)
+                }
+              }}
+            >
               <span>{String(index + 1).padStart(2, '0')}</span>
               {category.title}
             </a>

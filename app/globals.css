@@ -934,6 +934,7 @@ iframe.skiptranslate, .goog-te-banner-frame, #goog-gt-tt, .goog-te-balloon-frame
 .services-toc a { display: flex; align-items: baseline; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); font: 400 18px/1.2 Georgia, 'Times New Roman', serif; transition: color 180ms ease, padding 180ms ease; }
 .services-toc a span { color: var(--accent); font: 10px/1 Arial, Helvetica, sans-serif; letter-spacing: 0.12em; }
 .services-toc a:hover { padding-left: 8px; color: var(--accent); }
+.services-toc a.is-open { padding-left: 8px; color: var(--accent); }
 .service-groups { display: flex; flex-direction: column; gap: 22px; }
 .service-group { scroll-margin-top: 110px; padding: 34px 36px 18px; border: 1px solid var(--border); border-radius: 32px; background: var(--card); }
 .service-group-head { display: flex; gap: 22px; padding-bottom: 22px; }
