@@ -1,24 +1,31 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Moon, Sun } from 'lucide-react'
+import { Moon, Snowflake, Sun } from 'lucide-react'
 
-type Theme = 'light' | 'dark'
+type Theme = 'light' | 'dark' | 'newyear'
+
+const themes: Theme[] = ['light', 'dark', 'newyear']
+
+// What the button offers next, for each current theme.
+const nextLabel: Record<Theme, { short: string; full: string; Icon: typeof Sun }> = {
+  light: { short: 'Темна', full: 'Увімкнути темну тему', Icon: Moon },
+  dark: { short: 'Новорічна', full: 'Увімкнути новорічну тему', Icon: Snowflake },
+  newyear: { short: 'Світла', full: 'Увімкнути світлу тему', Icon: Sun },
+}
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>('light')
 
   useEffect(() => {
-    const currentTheme = document.documentElement.dataset.theme
-    if (currentTheme === 'dark' || currentTheme === 'light') {
-      setTheme(currentTheme)
-    }
+    const currentTheme = document.documentElement.dataset.theme as Theme | undefined
+    if (currentTheme && themes.includes(currentTheme)) setTheme(currentTheme)
   }, [])
 
   function toggleTheme() {
-    const nextTheme: Theme = theme === 'light' ? 'dark' : 'light'
+    const nextTheme = themes[(themes.indexOf(theme) + 1) % themes.length]
     document.documentElement.dataset.theme = nextTheme
-    document.documentElement.style.colorScheme = nextTheme
+    document.documentElement.style.colorScheme = nextTheme === 'light' ? 'light' : 'dark'
     setTheme(nextTheme)
 
     try {
@@ -28,16 +35,12 @@ export function ThemeToggle() {
     }
   }
 
+  const { short, full, Icon } = nextLabel[theme]
+
   return (
-    <button
-      className="header-theme-toggle"
-      type="button"
-      onClick={toggleTheme}
-      aria-label={theme === 'light' ? 'Увімкнути темну тему' : 'Увімкнути світлу тему'}
-      title={theme === 'light' ? 'Темна тема' : 'Світла тема'}
-    >
-      {theme === 'light' ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
-      <span>{theme === 'light' ? 'Темна' : 'Світла'}</span>
+    <button className="header-theme-toggle" type="button" onClick={toggleTheme} aria-label={full} title={full}>
+      <Icon aria-hidden="true" />
+      <span>{short}</span>
     </button>
   )
 }

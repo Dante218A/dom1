@@ -95,6 +95,47 @@
   --sidebar-ring: #d0ad68;
 }
 
+/* New Year theme: pine green, festive red, gold and falling snow. */
+:root[data-theme='newyear'] {
+  color-scheme: dark;
+  --background: #0f2a20;
+  --foreground: #f6efe1;
+  --card: #163a2c;
+  --card-foreground: #f6efe1;
+  --popover: #123124;
+  --popover-foreground: #f6efe1;
+  --primary: #b8242f;
+  --primary-foreground: #fff6e8;
+  --secondary: #1c4434;
+  --secondary-foreground: #f6efe1;
+  --muted: #1c4434;
+  --muted-foreground: #bccbb9;
+  --accent: #e6bd5c;
+  --gold: #e6bd5c;
+  --accent-foreground: #10251b;
+  --destructive: #ff8f80;
+  --border: #2e5c48;
+  --input: #2e5c48;
+  --ring: #e6bd5c;
+  --sidebar: #0f2a20;
+  --sidebar-foreground: #f6efe1;
+  --sidebar-primary: #b8242f;
+  --sidebar-primary-foreground: #fff6e8;
+  --sidebar-accent: #1c4434;
+  --sidebar-accent-foreground: #f6efe1;
+  --sidebar-border: #2e5c48;
+  --sidebar-ring: #e6bd5c;
+}
+
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 @layer base {
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -708,6 +749,9 @@ iframe.skiptranslate, .goog-te-banner-frame, #goog-gt-tt, .goog-te-balloon-frame
 .hero-stats div + div { border-left: 1px solid #33292a24; }
 .hero-stats dd { margin: 0; font: 32px/1 Georgia, 'Times New Roman', serif; letter-spacing: -0.02em; }
 .hero-stats dt { color: var(--muted-foreground); font-size: 12px; }
+/* The card stays light in every theme, so its text stays dark. */
+.hero-stats { color: #1f1a17; }
+.hero-stats dt { color: #6e6458; }
 .hero-carousel { isolation: isolate; touch-action: pan-y; }
 .hero-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 420ms ease; }
 .hero-slide.is-active { opacity: 1; }
