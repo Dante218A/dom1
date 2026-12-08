@@ -1,20 +1,8 @@
 import { NextResponse } from 'next/server'
 import { AUTH_COOKIE_NAME } from '@/lib/supabase-auth'
+import { getSiteUrl } from '@/lib/site-url'
 
 const allowedTypes = new Set(['invite', 'signup', 'email', 'recovery', 'magiclink', 'email_change'])
-
-function getSiteUrl(requestUrl: URL) {
-  const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL
-  if (!configuredUrl) return requestUrl.origin
-
-  try {
-    const parsed = new URL(configuredUrl)
-    if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost') return requestUrl.origin
-    return parsed.origin
-  } catch {
-    return requestUrl.origin
-  }
-}
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)

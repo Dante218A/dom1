@@ -74,3 +74,15 @@ For the custom confirmation handler, configure the Supabase invite email templat
 ```
 
 Ensure the Supabase Site URL is the same production hostname as `NEXT_PUBLIC_SITE_URL`, and that the confirmation URL is allowed in Redirect URLs.
+
+## Google sign-in
+
+`/login` offers "Увійти через Google". The button opens `/auth/google`, which starts the Supabase OAuth flow with PKCE; Supabase returns to `/auth/callback`, which exchanges the code for a session and sets the same HttpOnly cookie as password sign-in.
+
+Supabase configuration:
+
+1. Authentication → Sign In / Providers → Google: enabled, with the Client ID and Client Secret from Google Cloud. In Google Cloud the authorized redirect URI is `https://cuauctrgpalmxuopywzj.supabase.co/auth/v1/callback`.
+2. Authentication → URL Configuration → Redirect URLs: add `https://YOUR-PRODUCTION-DOMAIN/auth/callback` (and `http://localhost:3000/auth/callback` for local development).
+3. Keep public sign-ups disabled. A Google account then signs in only when a user with the same email already exists (for example, one invited by the studio); Supabase links the Google identity to that user. Unknown Google accounts get a "no access" message.
+
+Access is still decided by `client_profiles.role`: Google sign-in only proves who the user is.
