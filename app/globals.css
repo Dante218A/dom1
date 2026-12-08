@@ -1902,6 +1902,24 @@ body,
 .admin-table code,.admin-muted code{font-size:11px}
 .admin-muted{color:var(--muted-foreground);font-size:12px;line-height:1.7}
 @media(max-width:760px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.admin-projects{display:flex;flex-direction:column;gap:14px}
+.admin-project{padding:20px 22px;border:1px solid var(--border);border-radius:16px;background:var(--card)}
+.admin-project>header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.admin-project h3{margin:0 0 6px;font:400 21px Georgia,serif}
+.admin-project>header p{margin:0;color:var(--muted-foreground);font-size:12px}
+.admin-project-status{flex:0 0 auto;padding:6px 11px;border:1px solid var(--border);border-radius:999px;color:var(--muted-foreground);font-size:10px}
+.admin-project-progress{height:4px;margin:18px 0 10px;overflow:hidden;background:var(--border)}
+.admin-project-progress span{display:block;height:100%;background:var(--accent)}
+.admin-project-meta{display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--muted-foreground);font-size:11px}
+.admin-project-meta strong{color:var(--foreground);font-weight:600;font-variant-numeric:tabular-nums}
+.admin-stages{display:flex;flex-direction:column;margin:16px 0 0;padding:0;list-style:none}
+.admin-stages li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);font-size:12px}
+.admin-stage-mark{display:grid;width:24px;height:24px;place-items:center;border:1px solid var(--border);border-radius:50%;color:var(--muted-foreground);font-size:10px}
+.admin-stages li.is-completed .admin-stage-mark{border-color:#78936d;background:#78936d;color:white}
+.admin-stages li.is-in_progress .admin-stage-mark,.admin-stages li.is-review .admin-stage-mark{border-color:var(--accent);color:var(--accent)}
+.admin-stages li.is-in_progress .admin-stage-title,.admin-stages li.is-review .admin-stage-title{font-weight:600}
+.admin-stage-state{color:var(--muted-foreground);font-size:11px;text-align:right}
+@media(max-width:640px){.admin-stages li{grid-template-columns:24px minmax(0,1fr)}.admin-stage-state{grid-column:2;text-align:left}}
 .admin-notice{display:flex;gap:12px;padding:17px;border:1px solid var(--border);border-radius:12px;color:var(--muted-foreground)}
 .admin-notice svg{flex:0 0 auto;color:var(--accent)}
 .admin-notice p{margin:0;font-size:11px;line-height:1.7}

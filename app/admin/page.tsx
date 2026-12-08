@@ -1,10 +1,15 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getAuthState } from '@/lib/supabase-auth'
-import { ArrowUpRight, BarChart3, FolderKanban, LogIn, Users, ShieldCheck, LogOut } from 'lucide-react'
+import { ArrowUpRight, BarChart3, Check, FolderKanban, LogIn, ShieldCheck, LogOut } from 'lucide-react'
 import { getLoginStats, getVisitStats } from '@/lib/admin-stats'
+import { getAdminProjects } from '@/lib/client-projects'
 
 const providerLabels = { password: 'Пароль', google: 'Google', invite: 'Запрошення' } as const
+const projectStatus = { planning: 'Планування', in_progress: 'У роботі', review: 'На погодженні', completed: 'Завершено', paused: 'Призупинено' } as const
+const stageStatus = { upcoming: 'Попереду', in_progress: 'У роботі', review: 'На погодженні', completed: 'Виконано' } as const
+const formatDay = (value: string) => new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value))
+const formatMoney = (value: number, currency: string) => new Intl.NumberFormat('uk-UA', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value)
 const formatNumber = (value: number) => new Intl.NumberFormat('uk-UA').format(value)
 const formatDate = (value: string) => new Intl.DateTimeFormat('uk-UA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Kyiv' }).format(new Date(value))
 
@@ -15,7 +20,7 @@ export default async function AdminPage() {
   if (state.status === 'signed_out') redirect('/login')
   if (state.status !== 'ok') redirect(`/login?error=${state.status === 'not_configured' ? 'auth_not_configured' : state.status}`)
   const { profile } = state
-  const [visits, logins] = await Promise.all([getVisitStats(), getLoginStats()])
+  const [visits, logins, projects] = await Promise.all([getVisitStats(), getLoginStats(), getAdminProjects()])
   const periods = visits ? [
     { label: 'Сьогодні', data: visits.today },
     { label: '7 днів', data: visits.week },
@@ -34,10 +39,47 @@ export default async function AdminPage() {
         <p className="admin-eyebrow"><ShieldCheck size={15}/> SECURE WORKSPACE · {profile.role.toUpperCase()}</p>
         <h1>Панель<br/><em>керування.</em></h1>
         <p className="admin-welcome">Вітаємо, {profile.fullName}. Вхід підтверджено через Supabase.</p>
-        <div className="admin-cards">
-          <article><Users/><span>Клієнтська база</span><strong>Підготовлено</strong><small>Підключення списку клієнтів — наступний етап</small></article>
-          <article><FolderKanban/><span>Проєкти</span><strong>Підготовлено</strong><small>Керування етапами, файлами та платежами — наступний етап</small></article>
-        </div>
+        <section className="admin-stats" aria-labelledby="admin-projects-title">
+          <h2 id="admin-projects-title"><FolderKanban size={18}/> Проєкти</h2>
+          {projects === null && <p className="admin-muted">Не вдалося завантажити проєкти.</p>}
+          {projects?.length === 0 && <p className="admin-muted">Проєктів поки немає.</p>}
+          {projects && projects.length > 0 && (
+            <div className="admin-projects">
+              {projects.map((project) => {
+                const clients = project.project_members.filter((m) => m.member_role === 'client').map((m) => m.client_profiles?.full_name || 'Без імені')
+                const paid = project.project_payments.filter((p) => p.status === 'paid').reduce((sum, p) => sum + Number(p.amount), 0)
+                return (
+                  <article key={project.id} className="admin-project">
+                    <header>
+                      <div>
+                        <h3>{project.title}</h3>
+                        <p>{[clients.length ? `Клієнт: ${clients.join(', ')}` : 'Клієнта не призначено', project.location, project.area ? `${project.area} м²` : null].filter(Boolean).join(' · ')}</p>
+                      </div>
+                      <span className="admin-project-status">{projectStatus[project.status] ?? project.status}</span>
+                    </header>
+                    <div className="admin-project-progress"><span style={{ width: `${project.progress}%` }}/></div>
+                    <div className="admin-project-meta">
+                      <span>Прогрес <strong>{project.progress}%</strong></span>
+                      {project.total_amount != null && <span>Сплачено <strong>{formatMoney(paid, project.currency)}</strong> з {formatMoney(Number(project.total_amount), project.currency)}</span>}
+                      {project.target_date && <span>Завершення <strong>{formatDay(project.target_date)}</strong></span>}
+                    </div>
+                    {project.project_stages.length > 0 && (
+                      <ol className="admin-stages">
+                        {project.project_stages.map((stage, index) => (
+                          <li key={`${stage.position}-${stage.title}`} className={`is-${stage.status}`}>
+                            <span className="admin-stage-mark">{stage.status === 'completed' ? <Check size={12}/> : index + 1}</span>
+                            <span className="admin-stage-title">{stage.title}</span>
+                            <span className="admin-stage-state">{stageStatus[stage.status] ?? stage.status}{stage.due_date ? ` · ${formatDay(stage.due_date)}` : ''}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </section>
         <section className="admin-stats" aria-labelledby="admin-visits-title">
           <h2 id="admin-visits-title"><BarChart3 size={18}/> Відвідування сайту</h2>
           {visits ? <>
