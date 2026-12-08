@@ -45,7 +45,7 @@ export default async function ObjectTypePage({ params }: PageProps) {
         <nav className="breadcrumbs" aria-label="Навігаційний ланцюжок">
           <Link href="/">Головна</Link>
           <span aria-hidden="true">/</span>
-          <Link href="/#calculator">{category.title}</Link>
+          <Link href="/tsiny#calculator">{category.title}</Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{type.title}</span>
         </nav>
@@ -60,7 +60,7 @@ export default async function ObjectTypePage({ params }: PageProps) {
             <span>Дизайн-проєкт</span>
             <strong>від {designRate(type.coefficient)} / м²</strong>
             <p>{category.intro}</p>
-            <a className="pill-button" href="/#calculator">
+            <a className="pill-button" href="/tsiny#calculator">
               Розрахувати вартість <ArrowRight aria-hidden="true" />
             </a>
           </aside>
@@ -93,7 +93,7 @@ export default async function ObjectTypePage({ params }: PageProps) {
           </div>
         )}
 
-        <Link className="text-link service-back" href="/#calculator">
+        <Link className="text-link service-back" href="/tsiny#calculator">
           <ArrowLeft aria-hidden="true" /> До калькулятора
         </Link>
       </section>

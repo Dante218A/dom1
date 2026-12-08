@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react'
 import { serviceCategories, serviceHref } from '@/lib/services'
 
-export function ServicesSection() {
+export function ServicesSection({ kicker = '03 / Послуги та ціни' }: { kicker?: string }) {
   const [open, setOpen] = useState<string[]>([serviceCategories[0].slug])
   const toggle = (slug: string) =>
     setOpen((list) => (list.includes(slug) ? list.filter((s) => s !== slug) : [...list, slug]))
@@ -24,7 +24,7 @@ export function ServicesSection() {
   return (
     <section className="services section-shell" id="services" aria-labelledby="services-title">
       <div className="services-intro">
-        <p className="eyebrow section-kicker">03 / Послуги та ціни</p>
+        <p className="eyebrow section-kicker">{kicker}</p>
         <h2 id="services-title">Від першої<br />ідеї до <em>втілення.</em></h2>
         <p className="services-copy">Оберіть повний проєкт або окремий етап — ми підберемо формат саме під ваш простір, бюджет і темп.</p>
         <nav className="services-toc" aria-label="Категорії послуг">

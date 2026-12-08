@@ -38,7 +38,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
         <nav className="breadcrumbs" aria-label="Навігаційний ланцюжок">
           <Link href="/">Головна</Link>
           <span aria-hidden="true">/</span>
-          <Link href="/#projects">Наші роботи</Link>
+          <Link href="/nashi-roboty">Наші роботи</Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{project.name}</span>
         </nav>
@@ -83,7 +83,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
           </div>
           <Link className="pill-button" href={`/proekty/${nextProject.id}`}>Переглянути <ArrowUpRight aria-hidden="true" /></Link>
         </aside>
-        <Link className="text-link service-back" href="/#projects"><ArrowLeft aria-hidden="true" /> До всіх проєктів</Link>
+        <Link className="text-link service-back" href="/nashi-roboty"><ArrowLeft aria-hidden="true" /> До всіх проєктів</Link>
       </article>
       <SiteFooter />
     </main>

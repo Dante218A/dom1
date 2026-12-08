@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
 import { ArrowLeft, ArrowRight, Check, Clock, FileCheck } from 'lucide-react'
 
 type Stage = {
@@ -84,28 +84,89 @@ const stages: Stage[] = [
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-export function StagesSection() {
+/** How long each stage stays on screen before the next one plays in. */
+const STAGE_MS = 7000
+
+export function StagesSection({ kicker = '04 / Етапи роботи' }: { kicker?: string }) {
   const [active, setActive] = useState(0)
+  const [prev, setPrev] = useState(0)
+  const [dir, setDir] = useState<1 | -1>(1)
+  const [hovered, setHovered] = useState(false)
+  const [inView, setInView] = useState(false)
+  const sectionRef = useRef<HTMLElement>(null)
+  const mapRef = useRef<HTMLDivElement>(null)
+  const touchX = useRef<number | null>(null)
   const stage = stages[active]
   const progress = (active / (stages.length - 1)) * 100
 
-  const go = (delta: number) => setActive((current) => (current + delta + stages.length) % stages.length)
+  const show = (next: number, direction?: 1 | -1) => {
+    if (next === active) return
+    setPrev(active)
+    setDir(direction ?? (next > active ? 1 : -1))
+    setActive(next)
+  }
+  const go = (delta: 1 | -1) => show((active + delta + stages.length) % stages.length, delta)
+
+  // Only play the stages on their own while the section is on screen.
+  useEffect(() => {
+    const node = sectionRef.current
+    if (!node) return
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.35 })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  // On phones the stage list scrolls sideways: keep the active stage in view.
+  useEffect(() => {
+    const map = mapRef.current
+    const node = map?.querySelectorAll<HTMLElement>('.stage-node')[active]
+    if (!map || !node || map.scrollWidth <= map.clientWidth) return
+    map.scrollTo({ left: node.offsetLeft - (map.clientWidth - node.clientWidth) / 2, behavior: 'smooth' })
+  }, [active])
+
+  const onMapKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+    event.preventDefault()
+    const next = (active + (event.key === 'ArrowRight' ? 1 : -1) + stages.length) % stages.length
+    show(next, event.key === 'ArrowRight' ? 1 : -1)
+    mapRef.current?.querySelectorAll<HTMLElement>('.stage-node')[next]?.focus()
+  }
+
+  const onTouchStart = (event: TouchEvent) => { touchX.current = event.touches[0].clientX }
+  const onTouchEnd = (event: TouchEvent) => {
+    if (touchX.current === null) return
+    const dx = event.changedTouches[0].clientX - touchX.current
+    touchX.current = null
+    if (Math.abs(dx) > 45) go(dx < 0 ? 1 : -1)
+  }
+
+  const playing = inView && !hovered
 
   return (
-    <section className="stages section-shell" id="stages" aria-labelledby="stages-title">
+    <section
+      ref={sectionRef}
+      className={`stages section-shell${playing ? ' is-playing' : ''}`}
+      id="stages"
+      aria-labelledby="stages-title"
+      style={{ '--stage-ms': `${STAGE_MS}ms` } as React.CSSProperties}
+    >
       <header className="stages-head">
         <div>
-          <p className="eyebrow section-kicker">04 / Етапи роботи</p>
+          <p className="eyebrow section-kicker">{kicker}</p>
           <h2 id="stages-title">П’ять кроків<br />до вашого <em>інтер’єру.</em></h2>
         </div>
         <p className="stages-lead">Кожен етап завершується погодженням — ви точно знаєте, що отримаєте, ще до початку ремонту.</p>
       </header>
 
       <div
+        ref={mapRef}
         className="stages-map"
         role="tablist"
         aria-label="Схема етапів роботи"
         style={{ '--stage-progress': `${progress}%` } as React.CSSProperties}
+        onKeyDown={onMapKey}
+        onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
       >
         <span className="stages-map-rail" aria-hidden="true" />
         {stages.map((item, index) => {
@@ -118,11 +179,18 @@ export function StagesSection() {
               id={`stage-tab-${index}`}
               aria-selected={index === active}
               aria-controls="stage-panel"
+              tabIndex={index === active ? 0 : -1}
               className={`stage-node${state}`}
-              onClick={() => setActive(index)}
+              onClick={() => show(index)}
             >
               <span className="stage-node-dot" aria-hidden="true">
-                {index < active ? <Check /> : pad(index + 1)}
+                {index < active ? <Check key={`done-${active}`} className="stage-node-check" /> : pad(index + 1)}
+                {index === active && (
+                  <svg className="stage-node-ring" viewBox="0 0 64 64" key={`ring-${active}`}>
+                    <circle className="stage-node-ring-track" cx="32" cy="32" r="30" />
+                    <circle className="stage-node-ring-fill" cx="32" cy="32" r="30" pathLength="100" onAnimationEnd={() => go(1)} />
+                  </svg>
+                )}
               </span>
               <span className="stage-node-title">{item.short}</span>
               <span className="stage-node-time">{item.duration}</span>
@@ -131,21 +199,34 @@ export function StagesSection() {
         })}
       </div>
 
-      <article className="stage-panel" id="stage-panel" role="tabpanel" aria-labelledby={`stage-tab-${active}`}>
-        <div className="stage-media" key={stage.image}>
-          <Image src={stage.image} alt={stage.alt} fill sizes="(max-width: 1000px) 100vw, 45vw" className="stage-image" />
-          <span className="stage-counter">{pad(active + 1)} <i>/ {pad(stages.length)}</i></span>
+      <article
+        className="stage-panel"
+        id="stage-panel"
+        role="tabpanel"
+        aria-labelledby={`stage-tab-${active}`}
+        onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
+      >
+        <div className="stage-media" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+          <div className="stage-media-layer is-under" aria-hidden="true">
+            <Image src={stages[prev].image} alt="" fill sizes="(max-width: 1000px) 100vw, 45vw" className="stage-image" />
+          </div>
+          <div className={`stage-media-layer is-top ${dir === 1 ? 'from-right' : 'from-left'}`} key={stage.image}>
+            <Image src={stage.image} alt={stage.alt} fill sizes="(max-width: 1000px) 100vw, 45vw" className="stage-image" />
+          </div>
+          <span className="stage-counter"><b key={active}>{pad(active + 1)}</b> <i>/ {pad(stages.length)}</i></span>
         </div>
 
-        <div className="stage-content" key={stage.title}>
+        <div className={`stage-content ${dir === 1 ? 'from-right' : 'from-left'}`} key={stage.title}>
+          <span className="stage-bignum" aria-hidden="true">{pad(active + 1)}</span>
           <div className="stage-copy">
             <p className="stage-step-label">Етап {pad(active + 1)}</p>
-            <h3>{stage.title}</h3>
+            <h3><span>{stage.title}</span></h3>
           </div>
 
           <ol className="stage-flow" aria-label={`Покрокова схема: ${stage.title}`}>
             {stage.steps.map((step, index) => (
-              <li key={step.title} className="stage-flow-item">
+              <li key={step.title} className="stage-flow-item" style={{ '--i': index } as React.CSSProperties}>
                 <span className="stage-flow-marker" aria-hidden="true">{index + 1}</span>
                 <div>
                   <p className="stage-flow-title">{step.title}</p>

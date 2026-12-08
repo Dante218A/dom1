@@ -1,6 +1,6 @@
 import Image from 'next/image'
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
-import { ConsultationForm } from '@/components/consultation-form'
+import { ArrowDownRight, ArrowRight } from 'lucide-react'
+import { RequestCard } from '@/components/project-form-modal'
 import { PriceCalculator } from '@/components/price-calculator'
 import { ProjectCarousel } from '@/components/project-carousel'
 import { StyleFinder } from '@/components/style-finder'
@@ -16,7 +16,7 @@ import { FaqSection } from '@/components/faq-section'
 import { RoomScene } from '@/components/room-scene'
 import { projects } from '@/lib/projects'
 
-const studioValues = [
+export const studioValues = [
   { title: 'Індивідуально', text: 'Жодних шаблонів — інтер’єр відповідає вашому ритму життя.' },
   { title: 'Прозоро', text: 'Фіксована вартість, терміни та погодження кожного етапу.' },
   { title: 'До результату', text: 'Авторський нагляд, комплектація та супровід ремонту.' },
@@ -55,7 +55,7 @@ export function StudioLanding() {
           <h2 id="intro-title">Дім — це не про квадратні метри. Це про <em>відчуття.</em></h2>
           <div className="intro-aside">
             <p>Ми слухаємо, як ви живете, і перетворюємо це на простір, який підтримує щодня. Спокійно, уважно, без зайвого.</p>
-            <a className="text-link" href="#contact">Познайомитись зі студією <ArrowRight aria-hidden="true" /></a>
+            <a className="text-link" href="/pro-nas">Познайомитись зі студією <ArrowRight aria-hidden="true" /></a>
           </div>
         </div>
 
@@ -107,19 +107,13 @@ export function StudioLanding() {
 
       <FaqSection />
 
-      <section className="contact-section" id="contact" aria-labelledby="contact-title">
-        <div className="contact-copy">
-          <p className="eyebrow contact-kicker"><span className="eyebrow-dot" /> 09 / Почнемо з розмови</p>
-          <h2 id="contact-title">Маєте місце,<br />яке хочеться <em>відчути?</em></h2>
-          <p className="contact-lead">Розкажіть трохи про нього — ми зв’яжемося, щоб домовитись про першу зустріч.</p>
-          <div className="contact-details">
-            <a href="mailto:hello@hugeworld.design">hello@hugeworld.design <ArrowUpRight aria-hidden="true" /></a>
-            <span>Пн — Пт · 10:00–18:00</span>
-          </div>
-        </div>
-        <div className="contact-form-wrap">
-          <ConsultationForm />
-        </div>
+      <section className="request-section section-shell" id="contact" aria-labelledby="contact-title">
+        <header className="request-section-head">
+          <p className="eyebrow"><span className="eyebrow-dot" /> 09 / Почнемо з розмови</p>
+          <h2 id="contact-title">Маєте місце, яке хочеться <em>відчути?</em></h2>
+        </header>
+        <RequestCard kind="project" />
+        <p className="request-section-hours">Пн — Пт · 10:00–18:00 · Одеса, вул. Дерибасівська, 12</p>
       </section>
 
       <SiteFooter />

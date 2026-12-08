@@ -1,6 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { ProjectFormModal } from '@/components/project-form-modal'
+import { HeaderHeight } from '@/components/header-height'
 import { BrandLogo } from '@/components/brand-logo'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
@@ -21,27 +24,27 @@ import { objectCategories, objectHref } from '@/lib/objects'
 import { EXAMPLE_HREF } from '@/lib/design-example'
 import { STUDIO_PHONE, STUDIO_PHONE_HREF, pageHref, siteSections, type SiteSection } from '@/lib/site-pages'
 
-const SERVICES_HREF = '/#services'
+const SERVICES_HREF = '/tsiny'
 
 type NavItem =
   | { kind: 'link'; label: string; href: string; emphasis?: boolean; menuOnly?: boolean; home?: boolean }
   | { kind: 'mega'; label: string; id: 'services' | 'objects' }
   | { kind: 'menu'; label: string; id: string; section: SiteSection }
 
-const sectionBySlug = (slug: string) => siteSections.find((section) => section.slug === slug)!
+
 
 const navItems: NavItem[] = [
   { kind: 'link', label: 'Головна', href: '/', home: true },
-  { kind: 'menu', label: 'Про нас', id: 'pro-nas', section: sectionBySlug('pro-nas') },
+  { kind: 'link', label: 'Про нас', href: '/pro-nas' },
   { kind: 'mega', label: 'Послуги та ціни', id: 'services' },
-  { kind: 'link', label: 'Наші роботи', href: '/#projects' },
+  { kind: 'link', label: 'Наші роботи', href: '/nashi-roboty' },
   { kind: 'link', label: 'Приклади проєкту', href: EXAMPLE_HREF },
   { kind: 'link', label: 'До / після', href: '/do-pislia' },
-  { kind: 'link', label: 'Запис на консультацію', href: '/booking', emphasis: true },
+  { kind: 'link', label: 'Запис на консультацію', href: '/booking', emphasis: true, menuOnly: true },
   { kind: 'link', label: 'Особистий кабінет', href: '/cabinet', emphasis: true },
   { kind: 'mega', label: 'Об’єкти', id: 'objects' },
   { kind: 'link', label: 'Відгуки', href: pageHref('vidhuky'), menuOnly: true },
-  { kind: 'link', label: 'Калькулятор', href: '/#calculator' },
+  { kind: 'link', label: 'Калькулятор', href: '/tsiny#calculator' },
   { kind: 'link', label: 'Акції', href: pageHref('aktsii'), menuOnly: true },
   { kind: 'link', label: 'Оплата', href: pageHref('oplata'), menuOnly: true },
   { kind: 'link', label: 'Блог', href: pageHref('blog'), menuOnly: true },
@@ -52,9 +55,25 @@ const navItems: NavItem[] = [
 
 const mainNavItems = navItems.filter((item) => !(item.kind === 'link' && item.menuOnly))
 
+// Which top-level item owns the page we are on, so the menu can mark it.
+function isCurrentItem(item: NavItem, pathname: string) {
+  if (item.kind === 'mega') {
+    return item.id === 'services'
+      ? pathname === SERVICES_HREF || pathname.startsWith('/posluhy/')
+      : pathname.startsWith('/obiekty/')
+  }
+  if (item.kind === 'menu') return item.section.pages.some((page) => pathname === pageHref(page.slug))
+  if (item.href.includes('#')) return false
+  if (item.href === '/') return pathname === '/'
+  if (item.href === '/nashi-roboty') return pathname === '/nashi-roboty' || pathname.startsWith('/proekty/')
+  return pathname === item.href || pathname.startsWith(item.href + '/')
+}
+// Which top-level item owns the page we are on, so the menu can mark it.function isCurrentItem(item: NavItem, pathname: string) {  if (item.kind === 'mega') {    return item.id === 'services'      ? pathname === SERVICES_HREF || pathname.startsWith('/posluhy/')      : pathname.startsWith('/obiekty/')  }  if (item.kind === 'menu') return item.section.pages.some((page) => pathname === pageHref(page.slug))  if (item.href.includes('#')) return false  if (item.href === '/') return pathname === '/'  if (item.href === '/nashi-roboty') return pathname === '/nashi-roboty' || pathname.startsWith('/proekty/')  return pathname === item.href || pathname.startsWith(item.href + '/')}
+
 const CLOSE_DELAY_MS = 260
 
 export function SiteHeader() {
+  const pathname = usePathname() ?? '/'
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
@@ -171,7 +190,7 @@ export function SiteHeader() {
         <div className="mega-footer">
           <p>Не знаєте, що обрати? Розрахуйте вартість або напишіть нам — підкажемо.</p>
           <div className="mega-footer-actions">
-            <a className="mega-link" href="/#calculator" onClick={closeDropdown}>
+            <a className="mega-link" href="/tsiny#calculator" onClick={closeDropdown}>
               Калькулятор
             </a>
             <a className="nav-dropdown-all" href={SERVICES_HREF} onClick={closeDropdown}>
@@ -234,7 +253,7 @@ export function SiteHeader() {
         <div className="mega-footer">
           <p>Оберіть тип об’єкта в калькуляторі, щоб побачити орієнтовну вартість.</p>
           <div className="mega-footer-actions">
-            <a className="nav-dropdown-all" href="/#calculator" onClick={closeDropdown}>
+            <a className="nav-dropdown-all" href="/tsiny#calculator" onClick={closeDropdown}>
               Розрахувати вартість
               <ArrowRight aria-hidden="true" />
             </a>
@@ -261,11 +280,11 @@ export function SiteHeader() {
     )
   }
 
-  function renderDropdown(id: string, label: string, variant: string, panel: ReactNode, trigger: 'chevron' | 'plus') {
+  function renderDropdown(id: string, label: string, variant: string, panel: ReactNode, trigger: 'chevron' | 'plus', isCurrent = false) {
     const isOpen = openDropdown === id
     return (
       <div
-        className={`nav-dropdown nav-dropdown--${variant}${isOpen ? ' is-open' : ''}`}
+        className={`nav-dropdown nav-dropdown--${variant}${isOpen ? ' is-open' : ''}${isCurrent ? ' is-current' : ''}`}
         key={id}
         onPointerEnter={(event) => {
           if (event.pointerType !== 'mouse') return
@@ -373,12 +392,15 @@ export function SiteHeader() {
 
       <nav className="main-nav" aria-label="Головна навігація" ref={navRef}>
         {mainNavItems.map((item) => {
+          const isCurrent = isCurrentItem(item, pathname)
           if (item.kind === 'link') {
+            const classes = [item.emphasis && 'is-emphasis', isCurrent && 'is-current'].filter(Boolean).join(' ')
             return (
               <Link
-                className={item.emphasis ? 'is-emphasis' : undefined}
+                className={classes || undefined}
                 href={item.href}
                 key={item.label}
+                aria-current={isCurrent ? 'page' : undefined}
                 onClick={item.home ? handleHomeClick : undefined}
               >
                 {item.label}
@@ -387,10 +409,10 @@ export function SiteHeader() {
           }
           if (item.kind === 'mega') {
             return item.id === 'services'
-              ? renderDropdown('services', item.label, 'accent', renderServicesPanel(), 'plus')
-              : renderDropdown('objects', item.label, 'objects', renderObjectsPanel(), 'chevron')
+              ? renderDropdown('services', item.label, 'accent', renderServicesPanel(), 'plus', isCurrent)
+              : renderDropdown('objects', item.label, 'objects', renderObjectsPanel(), 'chevron', isCurrent)
           }
-          return renderDropdown(item.id, item.label, 'simple', renderSectionPanel(item.section), 'chevron')
+          return renderDropdown(item.id, item.label, 'simple', renderSectionPanel(item.section), 'chevron', isCurrent)
         })}
       </nav>
 
@@ -403,7 +425,14 @@ export function SiteHeader() {
             const order = { '--i': index } as CSSProperties
             if (item.kind === 'link') {
               return (
-                <Link href={item.href} key={item.label} style={order} onClick={item.home ? handleHomeClick : closeMobileMenu}>
+                <Link
+                  href={item.href}
+                  key={item.label}
+                  style={order}
+                  className={isCurrentItem(item, pathname) ? 'is-current' : undefined}
+                  aria-current={isCurrentItem(item, pathname) ? 'page' : undefined}
+                  onClick={item.home ? handleHomeClick : closeMobileMenu}
+                >
                   {number}
                   {item.label}
                 </Link>
@@ -411,7 +440,7 @@ export function SiteHeader() {
             }
             const id = item.id
             return (
-              <div className="site-menu-group" key={id} style={order}>
+              <div className={`site-menu-group${isCurrentItem(item, pathname) ? ' is-current' : ''}`} key={id} style={order}>
                 <button
                   className="site-menu-toggle"
                   type="button"
@@ -455,6 +484,8 @@ export function SiteHeader() {
           </div>
         </div>
       </div>
+      <ProjectFormModal />
+      <HeaderHeight />
     </header>
   )
 }

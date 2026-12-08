@@ -126,7 +126,7 @@ export default function DesignExamplePage() {
             <p>Розрахуйте вартість або напишіть нам — підготуємо пропозицію під вашу площу.</p>
           </div>
           <div className="example-cta-actions">
-            <Link className="text-link" href="/#calculator">Калькулятор</Link>
+            <Link className="text-link" href="/tsiny#calculator">Калькулятор</Link>
             <a className="pill-button" href="/#contact">
               Обговорити проєкт <ArrowRight aria-hidden="true" />
             </a>

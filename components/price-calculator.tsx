@@ -22,7 +22,7 @@ function isQuantityUnit(unit: string): unit is QuantityUnit {
   return unit in quantityLabels
 }
 
-export function PriceCalculator() {
+export function PriceCalculator({ kicker = '07 / Орієнтир за вартістю' }: { kicker?: string }) {
   const [areaInput, setAreaInput] = useState('86')
   const [categorySlug, setCategorySlug] = useState(objectCategories[0].slug)
   const [typeSlug, setTypeSlug] = useState(objectCategories[0].types[0].slug)
@@ -94,7 +94,7 @@ export function PriceCalculator() {
   return (
     <section className="price-calculator section-shell" id="calculator" aria-labelledby="calculator-title">
       <div className="calculator-intro">
-        <p className="eyebrow section-kicker">07 / Орієнтир за вартістю</p>
+        <p className="eyebrow section-kicker">{kicker}</p>
         <h2 id="calculator-title">Порахуємо<br />ваш <em>простір.</em></h2>
         <p>Оберіть тип об’єкта та потрібні послуги — окремі пункти або все разом. Калькулятор одразу покаже прорахунок кожного пункту і загальну суму.</p>
         <div className="calculator-caption"><Ruler aria-hidden="true" /><span>Прозоро з першого кроку</span></div>

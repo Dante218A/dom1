@@ -1,6 +1,6 @@
 import { ArrowRight, CalendarCheck, FileSignature, HardHat, Ruler, ShieldCheck, Wallet } from 'lucide-react'
 
-const advantages = [
+export const advantages = [
   {
     icon: Wallet,
     title: 'Дотримання бюджету',

@@ -84,7 +84,7 @@ export default async function ServicePage({ params }: PageProps) {
           </div>
         )}
 
-        <Link className="text-link service-back" href="/#services">
+        <Link className="text-link service-back" href="/tsiny">
           <ArrowLeft aria-hidden="true" /> Усі послуги
         </Link>
       </section>
