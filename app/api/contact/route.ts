@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getSupabaseEnv } from '@/lib/auth-session'
 
 const CONTACT_EMAIL = process.env.CONTACT_EMAIL || 'hello@hugeworld.design'
 
@@ -74,15 +75,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Повідомлення задовге. Скоротіть його та спробуйте ще раз.' }, { status: 400 })
   }
 
-  const apiKey = process.env.RESEND_API_KEY
-  const from = process.env.RESEND_FROM_EMAIL
-
-  if (!apiKey || !from) {
-    return NextResponse.json(
-      { error: 'Форма тимчасово не налаштована. Напишіть нам на hello@hugeworld.design.' },
-      { status: 503 },
-    )
-  }
+  const saved = await saveRequest({
+    kind: isBookingRequest ? 'booking' : 'consultation',
+    name,
+    phone,
+    email: email || null,
+    project_type: projectType || null,
+    message: message || null,
+    booking_date: isBookingRequest ? bookingDate : null,
+    booking_time: isBookingRequest ? bookingTime : null,
+    meeting_format: isBookingRequest ? meetingFormat : null,
+  })
 
   const text = [
     'Нова заявка із сайту huge world of design',
@@ -102,35 +105,64 @@ export async function POST(request: Request) {
     message || 'Не додано',
   ].join('\n')
 
+  const emailed = await sendEmail({
+    subject: `${isBookingRequest ? 'Запис на консультацію' : 'Заявка на консультацію'} — ${name}`,
+    text,
+    replyTo: email,
+  })
+
+  if (saved === 'ok' || emailed === 'ok') return NextResponse.json({ ok: true })
+  if (saved === 'not_configured' && emailed === 'not_configured') {
+    return NextResponse.json(
+      { error: 'Форма тимчасово не налаштована. Напишіть нам на hello@hugeworld.design.' },
+      { status: 503 },
+    )
+  }
+  return NextResponse.json(
+    { error: 'Не вдалося надіслати заявку. Спробуйте пізніше або напишіть нам на hello@hugeworld.design.' },
+    { status: 502 },
+  )
+}
+
+type Outcome = 'ok' | 'failed' | 'not_configured'
+
+// Stores the request so it shows up in the admin panel under «Заявки».
+async function saveRequest(row: Record<string, string | null>): Promise<Outcome> {
+  const env = getSupabaseEnv()
+  if (!env) return 'not_configured'
   try {
-    const resendResponse = await fetch('https://api.resend.com/emails', {
+    const response = await fetch(`${env.url}/rest/v1/contact_requests`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { apikey: env.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify(row),
+      cache: 'no-store',
+    })
+    return response.ok ? 'ok' : 'failed'
+  } catch {
+    return 'failed'
+  }
+}
+
+// Sends a copy to the studio's inbox when Resend is set up in Vercel.
+async function sendEmail({ subject, text, replyTo }: { subject: string; text: string; replyTo: string }): Promise<Outcome> {
+  const apiKey = process.env.RESEND_API_KEY
+  const from = process.env.RESEND_FROM_EMAIL
+  if (!apiKey || !from) return 'not_configured'
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from,
         to: [CONTACT_EMAIL],
-        ...(email ? { reply_to: email } : {}),
-        subject: `${isBookingRequest ? 'Запис на консультацію' : 'Заявка на консультацію'} — ${name}`,
+        ...(replyTo ? { reply_to: replyTo } : {}),
+        subject,
         text,
       }),
       cache: 'no-store',
     })
-
-    if (!resendResponse.ok) {
-      return NextResponse.json(
-        { error: 'Не вдалося надіслати заявку. Спробуйте пізніше або напишіть нам на hello@hugeworld.design.' },
-        { status: 502 },
-      )
-    }
-
-    return NextResponse.json({ ok: true })
+    return response.ok ? 'ok' : 'failed'
   } catch {
-    return NextResponse.json(
-      { error: 'Сервіс надсилання тимчасово недоступний. Напишіть нам на hello@hugeworld.design.' },
-      { status: 502 },
-    )
+    return 'failed'
   }
 }

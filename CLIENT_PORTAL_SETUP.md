@@ -105,3 +105,9 @@ Settings to change:
 2. Google Cloud → Google Auth Platform → Audience → **Publish app**. In testing mode only listed test users can sign in with Google.
 
 `/cabinet` shows the signed-in user's own cabinet: account details, their projects with progress and stages, or an empty state with links to booking and contact until the studio adds a project. Visitors who are not signed in still see the demo. Email/password self sign-up is not offered: Supabase's built-in mailer only delivers to project team addresses, so it needs a custom SMTP provider first.
+
+## Form requests («Заявки»)
+
+1. Run `supabase/migrations/202612081400_contact_requests.sql` in the SQL Editor.
+2. Every request from the consultation and booking forms is stored in `contact_requests` and shown in `/admin` → «Заявки», where staff mark it as handled.
+3. Optional email copy: set `RESEND_API_KEY`, `RESEND_FROM_EMAIL` and `CONTACT_EMAIL` in Vercel. Without a verified domain, use `huge world of design <onboarding@resend.dev>` as the sender; Resend then delivers only to the address the Resend account was created with.

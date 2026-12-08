@@ -1949,3 +1949,21 @@ body,
 .admin-notice p{margin:0;font-size:11px;line-height:1.7}
 .admin-link{display:inline-flex;align-items:center;gap:8px;margin-top:24px;color:var(--foreground);font-size:12px;text-decoration:none}
 @media(max-width:600px){.admin-content{padding:52px 0}.admin-cards{grid-template-columns:1fr}.auth-card{padding:28px 23px}}
+.admin-requests{display:flex;flex-direction:column;gap:12px}
+.admin-request{display:flex;flex-direction:column;gap:12px}
+.admin-request.is-done{opacity:.6}
+.admin-request-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.admin-request-head>div{display:flex;min-width:0;flex-direction:column;gap:6px}
+.admin-request-kind{color:var(--accent);font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.admin-request-head strong{font:400 20px Georgia,serif}
+.admin-request-head button{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding:8px 12px;border:1px solid var(--border);border-radius:30px;background:transparent;color:var(--foreground);cursor:pointer;font-size:10px}
+.admin-request-head button:disabled{opacity:.5;cursor:wait}
+.admin-request-head button svg{width:14px;height:14px;color:#72936b}
+.admin-request-contacts{display:flex;flex-wrap:wrap;gap:8px 18px}
+.admin-request-contacts a{display:inline-flex;align-items:center;gap:6px;color:var(--foreground);font-size:12px}
+.admin-request-contacts svg{width:14px;height:14px;color:var(--accent)}
+.admin-request-meta{margin:0;color:var(--muted-foreground);font-size:11px}
+.admin-request-message{margin:0;padding-top:12px;border-top:1px solid var(--border);color:var(--muted-foreground);font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-requests-alert{margin-bottom:14px;border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.admin-requests-alert .cabinet-panel-heading{margin:0}
+@media (max-width:640px){.admin-request-head{flex-direction:column}}

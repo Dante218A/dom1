@@ -4,15 +4,16 @@ import { useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft, ArrowUpRight, BarChart3, CheckCircle2, ChevronRight, FolderKanban, FolderOpen,
-  LayoutDashboard, LogIn, MessageCircle, Users, Wallet,
+  Inbox, LayoutDashboard, LogIn, Mail, MessageCircle, Phone, Users, Wallet,
 } from 'lucide-react'
 import { ProjectDetail, type ProjectTab } from '@/components/project-detail'
 import type { AuthenticatedProfile } from '@/lib/supabase-auth'
 import type { Project } from '@/lib/client-projects'
 import type { LoginStat, VisitStats } from '@/lib/admin-stats'
+import type { ContactRequest } from '@/lib/contact-requests'
 import { formatDay, formatMoney, initials, projectMeta, projectStatusLabel, projectSummary } from '@/lib/project-format'
 
-type Section = 'overview' | 'projects' | 'visits' | 'logins'
+type Section = 'overview' | 'requests' | 'projects' | 'visits' | 'logins'
 
 const providerLabels = { password: 'Пароль', google: 'Google', invite: 'Запрошення' } as const
 const formatNumber = (value: number) => new Intl.NumberFormat('uk-UA').format(value)
@@ -21,6 +22,7 @@ const formatDateTime = (value: string) =>
 
 const sections: { id: Section; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Огляд', icon: LayoutDashboard },
+  { id: 'requests', label: 'Заявки', icon: Inbox },
   { id: 'projects', label: 'Проєкти', icon: FolderKanban },
   { id: 'visits', label: 'Відвідування сайту', icon: BarChart3 },
   { id: 'logins', label: 'Входи клієнтів', icon: LogIn },
@@ -33,8 +35,9 @@ const projectTabs: { id: ProjectTab; label: string; icon: typeof LayoutDashboard
   { id: 'payments', label: 'Платежі', icon: Wallet },
 ]
 
-export function AdminWorkspace({ profile, visits, logins, projects }: {
+export function AdminWorkspace({ profile, visits, logins, projects, requests: initialRequests }: {
   profile: AuthenticatedProfile
+  requests: ContactRequest[] | null
   visits: VisitStats | null
   logins: LoginStat[] | null
   projects: Project[] | null
@@ -43,6 +46,8 @@ export function AdminWorkspace({ profile, visits, logins, projects }: {
   const [projectId, setProjectId] = useState<string | null>(null)
   const [tab, setTab] = useState<ProjectTab>('overview')
   const project = projects?.find((p) => p.id === projectId) ?? null
+  const [requests, setRequests] = useState(initialRequests)
+  const newRequests = requests?.filter((r) => r.status === 'new').length ?? 0
 
   const openProject = (id: string) => { setSection('projects'); setProjectId(id); setTab('overview') }
   const openSection = (id: Section) => { setSection(id); setProjectId(null) }
@@ -63,6 +68,7 @@ export function AdminWorkspace({ profile, visits, logins, projects }: {
               <button className={section === id && !(id === 'projects' && project) ? 'is-active' : ''} onClick={() => openSection(id)}>
                 <Icon /><span>{label}</span>
                 {id === 'projects' && projects && projects.length > 0 && <i>{projects.length}</i>}
+                {id === 'requests' && newRequests > 0 && <i>{newRequests}</i>}
               </button>
               {id === 'projects' && section === 'projects' && projects && projects.length > 0 && (
                 <div className="admin-subnav">
@@ -104,6 +110,11 @@ export function AdminWorkspace({ profile, visits, logins, projects }: {
               <article><span>ВІДВІДУВАЧІ СЬОГОДНІ</span><strong>{visits ? formatNumber(visits.today.visitors) : '—'}</strong><small>{visits ? `${formatNumber(visits.today.views)} переглядів` : 'лічильник не підключено'}</small></article>
               <article><span>ВХОДІВ У КАБІНЕТ</span><strong>{logins ? formatNumber(logins.reduce((s, l) => s + Number(l.logins), 0)) : '—'}</strong><small>{logins ? `${formatNumber(logins.length)} користувачів` : 'журнал не підключено'}</small></article>
             </div>
+            {newRequests > 0 && (
+              <section className="cabinet-panel admin-requests-alert">
+                <div className="cabinet-panel-heading"><h3>Нові заявки: {formatNumber(newRequests)}</h3><button onClick={() => openSection('requests')}>Переглянути <ChevronRight /></button></div>
+              </section>
+            )}
             <section className="cabinet-panel">
               <div className="cabinet-panel-heading"><h3>Проєкти</h3><button onClick={() => openSection('projects')}>Усі проєкти <ChevronRight /></button></div>
               <ProjectList projects={projects} onOpen={openProject} compact />
@@ -111,9 +122,16 @@ export function AdminWorkspace({ profile, visits, logins, projects }: {
           </>
         )}
 
+        {section === 'requests' && (
+          <>
+            <div className="cabinet-section-title"><div><span>02 / REQUESTS</span><h2>Заявки з сайту</h2></div><span className="cabinet-status"><Inbox size={13} /> нових: {newRequests}</span></div>
+            <RequestList requests={requests} onChange={(id, status) => setRequests((list) => list?.map((r) => r.id === id ? { ...r, status } : r) ?? list)} />
+          </>
+        )}
+
         {section === 'projects' && !project && (
           <>
-            <div className="cabinet-section-title"><div><span>02 / PROJECTS</span><h2>Проєкти</h2></div></div>
+            <div className="cabinet-section-title"><div><span>03 / PROJECTS</span><h2>Проєкти</h2></div></div>
             <ProjectList projects={projects} onOpen={openProject} />
           </>
         )}
@@ -136,7 +154,7 @@ export function AdminWorkspace({ profile, visits, logins, projects }: {
 
         {section === 'visits' && (
           <>
-            <div className="cabinet-section-title"><div><span>03 / ANALYTICS</span><h2>Відвідування сайту</h2></div></div>
+            <div className="cabinet-section-title"><div><span>04 / ANALYTICS</span><h2>Відвідування сайту</h2></div></div>
             {visits ? (
               <>
                 <div className="cabinet-stat-grid admin-stat-four">
@@ -163,7 +181,7 @@ export function AdminWorkspace({ profile, visits, logins, projects }: {
 
         {section === 'logins' && (
           <>
-            <div className="cabinet-section-title"><div><span>04 / ACCOUNTS</span><h2>Входи клієнтів</h2></div><span className="cabinet-status"><Users size={13} /> {logins?.length ?? 0}</span></div>
+            <div className="cabinet-section-title"><div><span>05 / ACCOUNTS</span><h2>Входи клієнтів</h2></div><span className="cabinet-status"><Users size={13} /> {logins?.length ?? 0}</span></div>
             {logins ? (
               <div className="admin-table-wrap">
                 <table className="admin-table">
@@ -216,6 +234,67 @@ function ProjectList({ projects, onOpen, compact = false }: { projects: Project[
           </button>
         )
       })}
+    </div>
+  )
+}
+
+const formatLabels = { online: 'Онлайн', offline: 'Особиста зустріч' } as const
+
+function RequestList({ requests, onChange }: { requests: ContactRequest[] | null; onChange: (id: string, status: ContactRequest['status']) => void }) {
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  if (requests === null) return <p className="admin-muted">Заявки з’являться після міграції <code>202612081400_contact_requests.sql</code> у Supabase.</p>
+  if (requests.length === 0) return <p className="admin-muted">Заявок поки немає. Коли хтось заповнить форму на сайті, вона з’явиться тут.</p>
+
+  async function toggle(request: ContactRequest) {
+    const status = request.status === 'new' ? 'done' : 'new'
+    setBusy(request.id)
+    setError('')
+    try {
+      const response = await fetch(`/api/requests/${request.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      })
+      if (!response.ok) throw new Error()
+      onChange(request.id, status)
+    } catch {
+      setError('Не вдалося змінити статус. Спробуйте ще раз.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="admin-requests">
+      {error && <p className="admin-muted" role="alert">{error}</p>}
+      {requests.map((request) => (
+        <article key={request.id} className={`cabinet-panel admin-request${request.status === 'done' ? ' is-done' : ''}`}>
+          <div className="admin-request-head">
+            <div>
+              <span className="admin-request-kind">{request.kind === 'booking' ? 'Запис на консультацію' : 'Заявка'} · {formatDateTime(request.created_at)}</span>
+              <strong>{request.name}</strong>
+            </div>
+            <button disabled={busy === request.id} onClick={() => toggle(request)}>
+              {request.status === 'new' ? <><CheckCircle2 /> Опрацьовано</> : 'Повернути в нові'}
+            </button>
+          </div>
+          <div className="admin-request-contacts">
+            <a href={`tel:${request.phone.replace(/[^+\d]/g, '')}`}><Phone /> {request.phone}</a>
+            {request.email && <a href={`mailto:${request.email}`}><Mail /> {request.email}</a>}
+          </div>
+          {(request.project_type || request.booking_date) && (
+            <p className="admin-request-meta">
+              {[
+                request.project_type,
+                request.booking_date && `${formatDay(request.booking_date)}${request.booking_time ? `, ${request.booking_time}` : ''}`,
+                request.meeting_format && formatLabels[request.meeting_format],
+              ].filter(Boolean).join(' · ')}
+            </p>
+          )}
+          {request.message && <p className="admin-request-message">{request.message}</p>}
+        </article>
+      ))}
     </div>
   )
 }
