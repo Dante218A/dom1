@@ -2158,6 +2158,10 @@ body,
   .header-theme-toggle span { display: none; }
 }
 
+/* Phones: keep the menu button inside the screen */
+@media (max-width: 480px) { .header-top { gap: 10px; } }
+@media (max-width: 380px) { .header-cta { display: none; } }
+
 /* Scroll scene: photos change from an empty room to a finished home */
 .room-scene { --p: 0; --mx: 0; --my: 0; position: relative; height: 420vh; border-top: 1px solid var(--border); }
 .room-scene-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; grid-template-columns: minmax(280px, 0.72fr) 1.28fr; align-items: center; gap: 5vw; width: min(100%, 1600px); margin: 0 auto; padding: 96px 8vw 36px 10vw; overflow: hidden; }
