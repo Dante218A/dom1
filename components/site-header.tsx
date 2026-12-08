@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { BrandLogo } from '@/components/brand-logo'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -102,6 +102,15 @@ export function SiteHeader() {
   }
 
   useEffect(() => cancelClose, [])
+
+  // Keep the page from scrolling behind the open menu.
+  useEffect(() => {
+    if (!isMenuOpen) return
+    const root = document.documentElement
+    const previous = root.style.overflow
+    root.style.overflow = 'hidden'
+    return () => { root.style.overflow = previous }
+  }, [isMenuOpen])
 
   useEffect(() => {
     function handleScroll() {
@@ -385,13 +394,16 @@ export function SiteHeader() {
         })}
       </nav>
 
+      {isMenuOpen && <div className="site-menu-backdrop" onClick={closeMobileMenu} aria-hidden="true" />}
       <div className={`site-menu${isMenuOpen ? ' is-open' : ''}`} id="site-menu" hidden={!isMenuOpen}>
+        <p className="site-menu-title">Меню</p>
         <nav aria-label="Меню сайту">
           {navItems.map((item, index) => {
             const number = <span>{String(index + 1).padStart(2, '0')}</span>
+            const order = { '--i': index } as CSSProperties
             if (item.kind === 'link') {
               return (
-                <Link href={item.href} key={item.label} onClick={item.home ? handleHomeClick : closeMobileMenu}>
+                <Link href={item.href} key={item.label} style={order} onClick={item.home ? handleHomeClick : closeMobileMenu}>
                   {number}
                   {item.label}
                 </Link>
@@ -399,7 +411,7 @@ export function SiteHeader() {
             }
             const id = item.id
             return (
-              <div className="site-menu-group" key={id}>
+              <div className="site-menu-group" key={id} style={order}>
                 <button
                   className="site-menu-toggle"
                   type="button"
@@ -432,10 +444,16 @@ export function SiteHeader() {
             )
           })}
         </nav>
-        <p>
-          Одеса · Україна<br />
-          <a href={STUDIO_PHONE_HREF}>{STUDIO_PHONE}</a>
-        </p>
+        <div className="site-menu-footer">
+          <Link className="site-menu-cta" href="/booking" onClick={closeMobileMenu}>
+            Записатися на консультацію <ArrowRight aria-hidden="true" />
+          </Link>
+          <div className="site-menu-contacts">
+            <a href={STUDIO_PHONE_HREF}>{STUDIO_PHONE}</a>
+            <a href="mailto:hello@hugeworld.design">hello@hugeworld.design</a>
+            <span>вул. Дерибасівська, 12 · Одеса</span>
+          </div>
+        </div>
       </div>
     </header>
   )
