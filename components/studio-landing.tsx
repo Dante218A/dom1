@@ -13,6 +13,7 @@ import { SiteFooter } from '@/components/site-footer'
 import { AdvantagesSection } from '@/components/advantages-section'
 import { TestimonialsSection } from '@/components/testimonials-section'
 import { FaqSection } from '@/components/faq-section'
+import { RoomScene } from '@/components/room-scene'
 import { projects } from '@/lib/projects'
 
 const studioValues = [
@@ -87,6 +88,8 @@ export function StudioLanding() {
         </div>
         <div className="studio-note"><span>Простір із сенсом</span><span>Заснована у 2018</span><span>Одеса · Україна · всюди</span></div>
       </section>
+
+      <RoomScene />
 
       <AdvantagesSection />
 
