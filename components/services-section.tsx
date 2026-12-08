@@ -14,6 +14,22 @@ export function ServicesSection() {
             <a href={`#${category.slug}`} key={category.slug}>
               <span>{String(index + 1).padStart(2, '0')}</span>
               {category.title}
+              <span className="services-tab" aria-hidden="true">
+                <span className="services-tab-head">
+                  <b>{String(index + 1).padStart(2, '0')}</b>
+                  <strong>{category.title}</strong>
+                  <small>{category.intro}</small>
+                </span>
+                <span className="services-tab-list">
+                  {category.items.map((item) => (
+                    <span className="services-tab-item" key={item.slug}>
+                      <span>{item.title}</span>
+                      <i>{item.price}</i>
+                    </span>
+                  ))}
+                </span>
+                <span className="services-tab-foot">Перейти до розділу <ArrowRight /></span>
+              </span>
             </a>
           ))}
         </nav>
@@ -39,7 +55,7 @@ export function ServicesSection() {
                       <p>{item.description}</p>
                     </div>
                     <span className="service-price">{item.price}</span>
-                    <span className="service-arrow" aria-hidden="true"><ArrowUpRight /></span>
+                    <span className="service-arrow" aria-hidden="true"><span className="service-more">Детальніше</span><ArrowUpRight /></span>
                   </Link>
                 </li>
               ))}

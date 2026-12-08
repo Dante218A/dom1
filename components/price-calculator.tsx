@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type ChangeEvent } from 'react'
-import { ArrowUpRight, Check, Printer, Ruler } from 'lucide-react'
+import { useRef, useState, type ChangeEvent } from 'react'
+import { ArrowUpRight, Check, ChevronDown, Printer, Ruler } from 'lucide-react'
 import { objectCategories, objectHref } from '@/lib/objects'
 import { formatUsd, serviceCategories, serviceHref, serviceRates, type ServiceItem } from '@/lib/services'
 
@@ -27,6 +27,14 @@ export function PriceCalculator() {
   const [categorySlug, setCategorySlug] = useState(objectCategories[0].slug)
   const [typeSlug, setTypeSlug] = useState(objectCategories[0].types[0].slug)
   const [selected, setSelected] = useState<string[]>(defaultSelection)
+  const [openGroup, setOpenGroup] = useState(serviceCategories[0].slug)
+  const hoverTimer = useRef<number | undefined>(undefined)
+  const previewGroup = (slug: string) => {
+    window.clearTimeout(hoverTimer.current)
+    if (!window.matchMedia('(hover: hover)').matches) return
+    hoverTimer.current = window.setTimeout(() => setOpenGroup(slug), 220)
+  }
+  const cancelPreview = () => window.clearTimeout(hoverTimer.current)
   const [quantities, setQuantities] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       Object.entries(serviceRates)
@@ -160,11 +168,26 @@ export function PriceCalculator() {
               const checkedCount = slugs.filter((slug) => selected.includes(slug)).length
               const groupChecked = checkedCount === slugs.length
               return (
-                <fieldset className="calc-group" key={category.slug}>
+                <fieldset
+                  className={`calc-group${openGroup === category.slug ? ' is-open' : ''}`}
+                  key={category.slug}
+                  onMouseEnter={() => previewGroup(category.slug)}
+                  onMouseLeave={cancelPreview}
+                >
                   <legend className="sr-only">{category.title}</legend>
                   <div className="calc-group-head">
-                    <span className="calc-group-index">{String(index + 1).padStart(2, '0')}</span>
-                    <span className="calc-group-title">{category.title}</span>
+                    <button
+                      type="button"
+                      className="calc-group-open"
+                      aria-expanded={openGroup === category.slug}
+                      aria-controls={`calc-items-${category.slug}`}
+                      onClick={() => setOpenGroup(category.slug)}
+                    >
+                      <span className="calc-group-index">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="calc-group-title">{category.title}</span>
+                      {checkedCount > 0 && <span className="calc-group-count">обрано {checkedCount} з {slugs.length}</span>}
+                      <ChevronDown className="calc-group-chevron" aria-hidden="true" />
+                    </button>
                     <label className={`calc-group-toggle${groupChecked ? ' is-checked' : ''}`}>
                       <input
                         type="checkbox"
@@ -179,6 +202,7 @@ export function PriceCalculator() {
                     </label>
                   </div>
 
+                  <div className="calc-items-wrap" id={`calc-items-${category.slug}`}>
                   <ul className="calc-items">
                     {category.items.map((item) => {
                       const isChecked = selected.includes(item.slug)
@@ -218,6 +242,7 @@ export function PriceCalculator() {
                       )
                     })}
                   </ul>
+                  </div>
                 </fieldset>
               )
             })}
