@@ -1819,6 +1819,22 @@ body,
 .cabinet-login-link svg{width:15px;height:15px}
 .cabinet-login-link:hover,.cabinet-login-link:focus-visible{transform:translateY(-1px);box-shadow:0 8px 22px color-mix(in srgb,var(--primary) 28%,transparent)}
 @media(max-width:650px){.cabinet-demo-notice{flex-wrap:wrap}.cabinet-login-link{width:100%;justify-content:center;margin-left:0}}
+.cabinet-account-card .cabinet-client{margin-top:16px;padding:0 0 18px}
+.cabinet-account-card .cabinet-client small{word-break:break-all}
+.cabinet-account-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.cabinet-account-actions a,.cabinet-account-actions button{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--foreground);cursor:pointer;font:inherit;font-size:11px;text-decoration:none}
+.cabinet-account-actions a:hover,.cabinet-account-actions button:hover{border-color:var(--accent)}
+.cabinet-account-actions svg{width:14px;height:14px}
+.cabinet-empty{display:flex;gap:18px;align-items:flex-start;padding:28px}
+.cabinet-empty>svg{width:26px;height:26px;flex:0 0 auto;color:var(--accent)}
+.cabinet-empty h3{margin:0 0 8px;font:400 22px Georgia,serif}
+.cabinet-empty p{max-width:560px;margin:0;color:var(--muted-foreground);font-size:12px;line-height:1.7}
+.cabinet-empty-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:20px}
+.cabinet-empty-actions .cabinet-login-link{margin-left:0}
+.cabinet-empty-secondary{display:inline-flex;align-items:center;gap:7px;color:var(--foreground);font-size:12px}
+.cabinet-empty-secondary svg{width:15px;height:15px}
+.cabinet-project-list{display:flex;flex-direction:column;gap:16px}
+.cabinet-project-list .cabinet-mini-stages{margin-top:18px}
 
 /* Invite-only authentication and admin entry */
 .auth-page{display:grid;min-height:100svh;place-items:center;padding:36px 20px;background:var(--background);color:var(--foreground)}

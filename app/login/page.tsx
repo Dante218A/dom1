@@ -14,7 +14,7 @@ const authMessages: Record<string, string> = {
   no_profile: 'Пароль прийнято, але для цього акаунта ще не налаштовано профіль доступу. Зверніться до адміністратора студії.',
   google_failed: 'Не вдалося увійти через Google. Спробуйте ще раз.',
   google_cancelled: 'Вхід через Google скасовано.',
-  google_no_account: 'Цей Google-акаунт не має доступу. Увійдіть з email, на який студія надіслала запрошення.',
+  google_no_account: 'Не вдалося створити кабінет для цього Google-акаунта. Спробуйте пізніше або зверніться до студії.',
   profile_unavailable: 'Пароль прийнято, але не вдалося прочитати профіль доступу (база даних ще не налаштована). Зверніться до адміністратора студії.',
 }
 
@@ -59,7 +59,7 @@ export default function LoginPage() {
         <div className="auth-mark"><LockKeyhole size={22}/></div>
         <p className="auth-eyebrow">HUGE WORLD OF DESIGN · PRIVATE ACCESS</p>
         <h1>Особистий<br/><em>простір.</em></h1>
-        <p className="auth-intro">Увійдіть за запрошенням студії, щоб перейти до свого робочого простору.</p>
+        <p className="auth-intro">Увійдіть через Google, щоб відкрити свій особистий кабінет. Якщо студія надіслала вам запрошення, можна увійти з email і паролем.</p>
         <a className="auth-google" href="/auth/google">
           <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
             <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
@@ -76,7 +76,7 @@ export default function LoginPage() {
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button type="submit" disabled={loading}>{loading ? <><LoaderCircle className="auth-spinner" size={16}/> Перевіряємо…</> : <>Увійти <span>→</span></>}</button>
         </form>
-        <div className="auth-note"><ShieldCheck size={16}/><span>Доступ надає студія. Відкрита реєстрація вимкнена.</span></div>
+        <div className="auth-note"><ShieldCheck size={16}/><span>Під час першого входу через Google кабінет створюється автоматично. Ваш проєкт у ньому з’явиться, коли його додасть студія.</span></div>
       </section>
     </main>
   )

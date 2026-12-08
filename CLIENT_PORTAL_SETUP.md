@@ -94,3 +94,14 @@ Run `supabase/migrations/202612081200_site_analytics.sql` in the SQL Editor. It 
 - Every page a visitor opens is recorded by `/api/track` with a random visitor id kept in the `dom1_vid` cookie. No names, emails or IP addresses are stored for anonymous visitors.
 - Password, Google and invite sign-ins add a row to `login_events`.
 - `/admin` shows visitors and page views for today, 7 days, 30 days and all time, the top pages, and each signed-in user's sign-in count, last sign-in and method.
+
+## Client self sign-up
+
+Anyone can now open a personal cabinet by signing in with Google. Run `supabase/migrations/202612081300_client_self_signup.sql`: a trigger gives every new auth user a `client` profile (staff and admin roles are still set by hand), existing users without a profile become clients, and clients get read access to their projects through the existing RLS policies.
+
+Settings to change:
+
+1. Supabase → Authentication → Sign In / Providers → turn on **Allow new users to sign up**. Keep **Confirm email** on.
+2. Google Cloud → Google Auth Platform → Audience → **Publish app**. In testing mode only listed test users can sign in with Google.
+
+`/cabinet` shows the signed-in user's own cabinet: account details, their projects with progress and stages, or an empty state with links to booking and contact until the studio adds a project. Visitors who are not signed in still see the demo. Email/password self sign-up is not offered: Supabase's built-in mailer only delivers to project team addresses, so it needs a custom SMTP provider first.
