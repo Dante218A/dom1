@@ -68,7 +68,7 @@ export function SiteFooter() {
 
       <div className="footer-bottom">
         <span className="copyright">© 2026 huge world of design</span>
-        <p>Створено з увагою до життя.</p>
+        <p>Створено з увагою до життя. · <Link href="/polityka-konfidentsiinosti">Політика конфіденційності</Link></p>
         <a className="back-top" href="#top">На початок <ArrowUpRight aria-hidden="true" /></a>
       </div>
     </footer>
