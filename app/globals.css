@@ -2143,3 +2143,17 @@ body,
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: none !important; }
 }
+
+/* Keep the header row inside the screen on laptop and tablet widths. */
+.header-search { min-width: 0; }
+.header-search input { min-width: 0; }
+@media (max-width: 1320px) {
+  .header-utility .header-phone { display: none; }
+}
+@media (max-width: 1040px) {
+  .header-search { display: none; }
+}
+@media (max-width: 1040px) {
+  .header-theme-toggle { width: 36px; min-width: 36px; padding: 0; }
+  .header-theme-toggle span { display: none; }
+}
