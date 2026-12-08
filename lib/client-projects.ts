@@ -1,79 +1,96 @@
 import { getAccessToken } from '@/lib/supabase-auth'
 
-export interface ClientStage {
+export type ProjectStatus = 'planning' | 'in_progress' | 'review' | 'completed' | 'paused'
+export type StageStatus = 'upcoming' | 'in_progress' | 'review' | 'completed'
+
+export interface ProjectStage {
   title: string
-  status: 'upcoming' | 'in_progress' | 'review' | 'completed'
+  description: string | null
+  status: StageStatus
   position: number
   due_date: string | null
 }
-export interface ClientProject {
+export interface ProjectFile {
+  id: string
+  file_name: string
+  file_type: string | null
+  file_size: number | null
+  category: string
+  created_at: string
+}
+export interface ProjectComment {
+  id: string
+  author_id: string
+  body: string
+  created_at: string
+  client_profiles: { full_name: string; role: string } | null
+}
+export interface ProjectPayment {
+  id: string
+  description: string
+  amount: number
+  currency: string
+  status: 'pending' | 'paid' | 'cancelled'
+  paid_at: string | null
+  created_at: string
+}
+export interface ProjectMember {
+  user_id: string
+  member_role: 'client' | 'manager'
+  client_profiles: { full_name: string } | null
+}
+export interface Project {
   id: string
   title: string
   location: string | null
   area: number | null
   project_type: string | null
-  status: 'planning' | 'in_progress' | 'review' | 'completed' | 'paused'
+  status: ProjectStatus
   progress: number
-  target_date: string | null
-  project_stages: ClientStage[]
-}
-
-// Projects visible to the signed-in user; RLS limits clients to their own.
-// Returns null when the request fails, [] when there are none.
-export async function getClientProjects(): Promise<ClientProject[] | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-  const token = await getAccessToken()
-  if (!url || !key || !token) return null
-
-  const select = 'id,title,location,area,project_type,status,progress,target_date,project_stages(title,status,position,due_date)'
-  try {
-    const response = await fetch(`${url.replace(/\/$/, '')}/rest/v1/client_projects?select=${select}&order=created_at.desc`, {
-      headers: { apikey: key, Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    })
-    if (!response.ok) return null
-    const projects = await response.json() as ClientProject[]
-    return projects.map((project) => ({
-      ...project,
-      project_stages: [...(project.project_stages ?? [])].sort((a, b) => a.position - b.position),
-    }))
-  } catch {
-    return null
-  }
-}
-
-export interface AdminProject extends ClientProject {
   total_amount: number | null
   currency: string
-  project_members: Array<{ member_role: 'client' | 'manager'; client_profiles: { full_name: string } | null }>
-  project_payments: Array<{ amount: number; status: 'pending' | 'paid' | 'cancelled' }>
+  start_date: string | null
+  target_date: string | null
+  project_stages: ProjectStage[]
+  project_files: ProjectFile[]
+  project_comments: ProjectComment[]
+  project_payments: ProjectPayment[]
+  project_members: ProjectMember[]
 }
 
-// All projects for staff (RLS lets staff read every project), with members
-// and payments for the admin overview.
-export async function getAdminProjects(): Promise<AdminProject[] | null> {
+const SELECT = [
+  'id,title,location,area,project_type,status,progress,total_amount,currency,start_date,target_date',
+  'project_stages(title,description,status,position,due_date)',
+  'project_files(id,file_name,file_type,file_size,category,created_at)',
+  'project_comments(id,author_id,body,created_at,client_profiles(full_name,role))',
+  'project_payments(id,description,amount,currency,status,paid_at,created_at)',
+  'project_members(user_id,member_role,client_profiles(full_name))',
+].join(',')
+
+const byDate = (a: { created_at: string }, b: { created_at: string }) => a.created_at.localeCompare(b.created_at)
+
+// Projects visible to the signed-in user. RLS limits clients to projects
+// they are members of; staff see every project. Returns null on failure.
+export async function getProjects(): Promise<Project[] | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   const token = await getAccessToken()
   if (!url || !key || !token) return null
 
-  const select = [
-    'id,title,location,area,project_type,status,progress,target_date,total_amount,currency',
-    'project_stages(title,status,position,due_date)',
-    'project_members(member_role,client_profiles(full_name))',
-    'project_payments(amount,status)',
-  ].join(',')
   try {
-    const response = await fetch(`${url.replace(/\/$/, '')}/rest/v1/client_projects?select=${select}&order=created_at.desc`, {
+    const response = await fetch(`${url.replace(/\/$/, '')}/rest/v1/client_projects?select=${SELECT}&order=created_at.desc`, {
       headers: { apikey: key, Authorization: `Bearer ${token}` },
       cache: 'no-store',
     })
     if (!response.ok) return null
-    const projects = await response.json() as AdminProject[]
+    const projects = await response.json() as Project[]
     return projects.map((project) => ({
       ...project,
       project_stages: [...(project.project_stages ?? [])].sort((a, b) => a.position - b.position),
+      project_files: [...(project.project_files ?? [])].sort(byDate).reverse(),
+      project_comments: [...(project.project_comments ?? [])].sort(byDate),
+      project_payments: [...(project.project_payments ?? [])].sort(byDate),
+      project_members: project.project_members ?? [],
     }))
   } catch {
     return null

@@ -1,31 +1,28 @@
+'use client'
+
+import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ArrowUpRight, CalendarDays, Check, LayoutDashboard, LockKeyhole, LogOut, MessageCircle } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2, FolderOpen, LayoutDashboard, LockKeyhole, LogOut, MessageCircle, Wallet } from 'lucide-react'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
+import { ProjectDetail, type ProjectTab } from '@/components/project-detail'
 import type { AuthenticatedProfile } from '@/lib/supabase-auth'
-import type { ClientProject } from '@/lib/client-projects'
+import type { Project } from '@/lib/client-projects'
+import { initials, projectMeta } from '@/lib/project-format'
 
-const projectStatus: Record<ClientProject['status'], string> = {
-  planning: 'Планування',
-  in_progress: 'У роботі',
-  review: 'На погодженні',
-  completed: 'Завершено',
-  paused: 'Призупинено',
-}
-const stageStatus: Record<string, string> = {
-  upcoming: 'Попереду',
-  in_progress: 'У роботі',
-  review: 'На погодженні',
-  completed: 'Виконано',
-}
-const formatDate = (value: string) => new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value))
+const tabs: { id: ProjectTab; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: 'overview', label: 'Огляд проєкту', icon: LayoutDashboard },
+  { id: 'stages', label: 'Етапи', icon: CheckCircle2 },
+  { id: 'files', label: 'Документи й візуалізації', icon: FolderOpen },
+  { id: 'messages', label: 'Коментарі', icon: MessageCircle },
+  { id: 'payments', label: 'Платежі', icon: Wallet },
+]
 
-function initials(name: string) {
-  return name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('') || 'HW'
-}
-
-export function PersonalCabinet({ profile, projects }: { profile: AuthenticatedProfile; projects: ClientProject[] | null }) {
+export function PersonalCabinet({ profile, projects }: { profile: AuthenticatedProfile; projects: Project[] | null }) {
   const isStaff = profile.role === 'admin' || profile.role === 'staff'
+  const [projectId, setProjectId] = useState(projects?.[0]?.id ?? null)
+  const [tab, setTab] = useState<ProjectTab>('overview')
+  const project = projects?.find((p) => p.id === projectId) ?? null
 
   return (
     <main>
@@ -40,28 +37,24 @@ export function PersonalCabinet({ profile, projects }: { profile: AuthenticatedP
           <div>
             <p className="eyebrow"><span className="eyebrow-dot" /> CLIENT SPACE</p>
             <h1>Вітаємо,<br /><em>{profile.fullName}.</em></h1>
-            <p>Тут з’являться ваші проєкти: етапи робіт, файли, обговорення та платежі.</p>
+            <p>Статус робіт, файли, обговорення та фінансова інформація — у вашому особистому просторі.</p>
           </div>
-          <div className="cabinet-project-card cabinet-account-card">
-            <span className="cabinet-project-label">ВАШ АКАУНТ</span>
-            <div className="cabinet-client">
-              <span className="cabinet-avatar">{initials(profile.fullName)}</span>
-              <span><strong>{profile.fullName}</strong><small>{profile.email}</small></span>
+          {project ? (
+            <div className="cabinet-project-card">
+              <span className="cabinet-project-label">ПОТОЧНИЙ ПРОЄКТ</span>
+              <strong>{project.title}</strong>
+              <small>{projectMeta(project)}</small>
+              <div className="cabinet-progress"><span style={{ width: `${project.progress}%` }} /></div>
+              <div className="cabinet-progress-meta"><span>Загальний прогрес</span><strong>{project.progress}%</strong></div>
             </div>
-            <div className="cabinet-account-actions">
-              {isStaff && <Link href="/admin"><LayoutDashboard /> Панель керування</Link>}
-              <form action="/api/auth/logout" method="post"><button type="submit"><LogOut /> Вийти</button></form>
-            </div>
-          </div>
+          ) : null}
         </header>
-
-        <div className="cabinet-section-title"><div><span>01 / ПРОЄКТИ</span><h2>Ваші проєкти</h2></div></div>
 
         {projects === null && (
           <section className="cabinet-panel"><p className="cabinet-muted">Не вдалося завантажити проєкти. Оновіть сторінку трохи пізніше.</p></section>
         )}
 
-        {projects?.length === 0 && (
+        {projects && projects.length === 0 && (
           <section className="cabinet-panel cabinet-empty">
             <CalendarDays />
             <div>
@@ -70,39 +63,45 @@ export function PersonalCabinet({ profile, projects }: { profile: AuthenticatedP
               <div className="cabinet-empty-actions">
                 <Link href="/booking" className="cabinet-login-link">Записатися на консультацію <ArrowUpRight /></Link>
                 <Link href="/#contact" className="cabinet-empty-secondary"><MessageCircle /> Написати студії</Link>
+                <form action="/api/auth/logout" method="post"><button type="submit" className="cabinet-empty-secondary cabinet-logout-link"><LogOut /> Вийти</button></form>
               </div>
             </div>
           </section>
         )}
 
-        {projects && projects.length > 0 && (
-          <div className="cabinet-project-list">
-            {projects.map((project) => (
-              <section className="cabinet-panel" key={project.id}>
-                <div className="cabinet-panel-heading">
-                  <h3>{project.title}</h3>
-                  <span className="cabinet-status"><i /> {projectStatus[project.status] ?? project.status}</span>
-                </div>
-                <p className="cabinet-muted">
-                  {[project.location, project.area ? `${project.area} м²` : null, project.project_type].filter(Boolean).join(' · ')}
-                  {project.target_date ? ` · Завершення: ${formatDate(project.target_date)}` : ''}
-                </p>
-                <div className="cabinet-progress"><span style={{ width: `${project.progress}%` }} /></div>
-                <div className="cabinet-progress-meta"><span>Загальний прогрес</span><strong>{project.progress}%</strong></div>
-                {project.project_stages.length > 0 && (
-                  <div className="cabinet-mini-stages">
-                    {project.project_stages.map((stage, index) => (
-                      <div className="cabinet-mini-stage" key={`${stage.position}-${stage.title}`}>
-                        <span className={stage.status === 'completed' ? 'is-done' : stage.status === 'in_progress' || stage.status === 'review' ? 'is-current' : ''}>
-                          {stage.status === 'completed' ? <Check /> : index + 1}
-                        </span>
-                        <div><strong>{stage.title}</strong><small>{stageStatus[stage.status] ?? stage.status}{stage.due_date ? ` · ${formatDate(stage.due_date)}` : ''}</small></div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            ))}
+        {project && (
+          <div className="cabinet-workspace">
+            <aside className="cabinet-sidebar">
+              <div className="cabinet-client">
+                <span className="cabinet-avatar">{initials(profile.fullName)}</span>
+                <span><strong>{profile.fullName}</strong><small>{profile.email}</small></span>
+              </div>
+              {projects && projects.length > 1 && (
+                <label className="cabinet-project-picker">
+                  <span>Проєкт</span>
+                  <select value={project.id} onChange={(e) => { setProjectId(e.target.value); setTab('overview') }}>
+                    {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                  </select>
+                </label>
+              )}
+              <nav aria-label="Розділи кабінету">
+                {tabs.map(({ id, label, icon: Icon }) => (
+                  <button key={id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}>
+                    <Icon /><span>{label}</span>
+                    {id === 'messages' && project.project_comments.length > 0 && <i>{project.project_comments.length}</i>}
+                  </button>
+                ))}
+              </nav>
+              <div className="cabinet-help is-persistent">
+                {isStaff && <Link href="/admin"><LayoutDashboard /> Панель керування</Link>}
+                <span>Потрібна допомога?</span>
+                <Link href="/#contact">Зв’язатися зі студією <ArrowUpRight /></Link>
+                <form action="/api/auth/logout" method="post"><button type="submit" className="cabinet-logout-link"><LogOut /> Вийти</button></form>
+              </div>
+            </aside>
+            <div className="cabinet-content">
+              <ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId={profile.id} />
+            </div>
           </div>
         )}
       </section>

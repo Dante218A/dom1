@@ -1902,24 +1902,48 @@ body,
 .admin-table code,.admin-muted code{font-size:11px}
 .admin-muted{color:var(--muted-foreground);font-size:12px;line-height:1.7}
 @media(max-width:760px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.admin-projects{display:flex;flex-direction:column;gap:14px}
-.admin-project{padding:20px 22px;border:1px solid var(--border);border-radius:16px;background:var(--card)}
-.admin-project>header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
-.admin-project h3{margin:0 0 6px;font:400 21px Georgia,serif}
-.admin-project>header p{margin:0;color:var(--muted-foreground);font-size:12px}
+.admin-workspace{margin-top:34px}
+.admin-workspace .cabinet-sidebar nav>div>button,.admin-subnav button{display:flex;align-items:center;gap:11px;width:100%;padding:12px 10px;border:0;border-radius:9px;background:transparent;color:var(--muted-foreground);cursor:pointer;font-size:11px;text-align:left}
+.admin-workspace .cabinet-sidebar nav>div>button svg,.admin-subnav button svg{width:16px;height:16px;flex:0 0 auto}
+.admin-workspace .cabinet-sidebar nav>div>button:hover,.admin-workspace .cabinet-sidebar nav>div>button.is-active,.admin-subnav button:hover,.admin-subnav button.is-active{background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--foreground)}
+.admin-workspace .cabinet-sidebar nav>div>button.is-active,.admin-subnav button.is-active{font-weight:600}
+.admin-workspace .cabinet-sidebar nav>div>button i{display:grid;min-width:18px;height:18px;margin-left:auto;padding:0 5px;place-items:center;border-radius:9px;background:var(--accent);color:white;font-size:9px;font-style:normal}
+.admin-subnav{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px 18px;padding-left:10px;border-left:1px solid var(--border)}
+.admin-subnav button{padding:9px 10px;font-size:10.5px}
+.admin-subnav button>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-subnav--tabs{margin-left:10px}
+.admin-subnav--tabs button{padding:7px 9px}
+.admin-subnav--tabs button svg{width:14px;height:14px}
+.admin-stat-four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.admin-back{display:inline-flex;align-items:center;gap:7px;margin-bottom:16px;padding:0;border:0;background:none;color:var(--muted-foreground);cursor:pointer;font-size:11px}
+.admin-back svg{width:14px;height:14px}
+.admin-project-head{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.admin-project-head strong{font:400 24px Georgia,serif}
+.admin-project-head small{color:var(--muted-foreground);font-size:11px}
+.admin-tab-pills{display:none;gap:6px;margin-bottom:20px;overflow-x:auto}
+.admin-tab-pills button{flex:0 0 auto;padding:8px 13px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted-foreground);cursor:pointer;font-size:11px}
+.admin-tab-pills button.is-active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--foreground)}
+.admin-projects,.admin-project-rows{display:flex;flex-direction:column;gap:12px}
+.admin-project{display:block;width:100%;padding:18px 20px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--foreground);cursor:pointer;font:inherit;text-align:left;transition:border-color .2s ease,box-shadow .2s ease}
+.admin-project:hover,.admin-project:focus-visible{border-color:color-mix(in srgb,var(--accent) 55%,var(--border));box-shadow:0 8px 24px #0000000a}
+.admin-project-rows .admin-project{padding:14px 0 12px;border:0;border-top:1px solid var(--border);border-radius:0;background:transparent;box-shadow:none}
+.admin-project-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.admin-project-top>span:first-child{display:flex;min-width:0;flex-direction:column;gap:5px}
+.admin-project-top strong{font:400 19px Georgia,serif}
+.admin-project-top small{color:var(--muted-foreground);font-size:11px}
 .admin-project-status{flex:0 0 auto;padding:6px 11px;border:1px solid var(--border);border-radius:999px;color:var(--muted-foreground);font-size:10px}
-.admin-project-progress{height:4px;margin:18px 0 10px;overflow:hidden;background:var(--border)}
+.admin-project-progress{display:block;height:4px;margin:14px 0 9px;overflow:hidden;background:var(--border)}
 .admin-project-progress span{display:block;height:100%;background:var(--accent)}
 .admin-project-meta{display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--muted-foreground);font-size:11px}
 .admin-project-meta strong{color:var(--foreground);font-weight:600;font-variant-numeric:tabular-nums}
-.admin-stages{display:flex;flex-direction:column;margin:16px 0 0;padding:0;list-style:none}
-.admin-stages li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);font-size:12px}
-.admin-stage-mark{display:grid;width:24px;height:24px;place-items:center;border:1px solid var(--border);border-radius:50%;color:var(--muted-foreground);font-size:10px}
-.admin-stages li.is-completed .admin-stage-mark{border-color:#78936d;background:#78936d;color:white}
-.admin-stages li.is-in_progress .admin-stage-mark,.admin-stages li.is-review .admin-stage-mark{border-color:var(--accent);color:var(--accent)}
-.admin-stages li.is-in_progress .admin-stage-title,.admin-stages li.is-review .admin-stage-title{font-weight:600}
-.admin-stage-state{color:var(--muted-foreground);font-size:11px;text-align:right}
-@media(max-width:640px){.admin-stages li{grid-template-columns:24px minmax(0,1fr)}.admin-stage-state{grid-column:2;text-align:left}}
+.cabinet-payment-pending{display:flex;align-items:center;gap:5px;color:var(--accent);font-size:9px}
+.cabinet-project-picker{display:flex;flex-direction:column;gap:6px;padding:14px 7px 0;color:var(--muted-foreground);font-size:10px}
+.cabinet-project-picker select{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--foreground);font:inherit;font-size:11px}
+.cabinet-logout-link{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;color:var(--muted-foreground);cursor:pointer;font:inherit;font-size:10px}
+.cabinet-logout-link svg{width:13px;height:13px}
+.cabinet-chat-compose{flex-wrap:wrap}
+.cabinet-chat-compose .auth-error{flex-basis:100%}
+@media(max-width:950px){.cabinet-help.is-persistent{display:flex}.admin-stat-four{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-subnav--tabs{display:none}.admin-tab-pills{display:flex}}
 .admin-notice{display:flex;gap:12px;padding:17px;border:1px solid var(--border);border-radius:12px;color:var(--muted-foreground)}
 .admin-notice svg{flex:0 0 auto;color:var(--accent)}
 .admin-notice p{margin:0;font-size:11px;line-height:1.7}
