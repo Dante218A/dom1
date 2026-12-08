@@ -1,60 +1,24 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-const PHOTO = '/images/scene/room.jpg'
+const STAGES = {
+  empty: '/images/scene/stage-1.jpg',
+  furniture: '/images/scene/stage-3.jpg',
+  lamp: '/images/scene/stage-4.jpg',
+  full: '/images/scene/stage-5.jpg',
+}
 
-/** Soft oval spot on the photo: centre x/y and radius x/y, all in % of the photo. */
-type Spot = [number, number, number, number]
-
-const steps: {
-  title: string
-  text: string
-  spots?: Spot[]
-  pin?: { x: number; y: number; label: string }
-}[] = [
-  {
-    title: 'Порожній простір',
-    text: 'Поки що лише ескіз: стіни, підлога і ваші побажання.',
-  },
-  {
-    title: 'Світло',
-    text: 'Відкриваємо вікна — денне світло стає головним матеріалом.',
-    spots: [[52.6, 35.7, 31, 8], [91, 45, 12, 55], [60, 42, 18, 16]],
-    pin: { x: 40, y: 35.7, label: 'Вікна' },
-  },
-  {
-    title: 'Меблі',
-    text: 'Диван, крісла, столик і килим — планування під ваш ритм.',
-    spots: [[50, 69, 21, 12], [50, 81, 15, 12], [22.5, 74, 9, 15], [83, 77, 12, 17], [52, 86, 42, 9]],
-    pin: { x: 38, y: 70, label: 'Диван і крісла' },
-  },
-  {
-    title: 'Освітлення',
-    text: 'Торшер дає теплий сценарій світла на вечір.',
-    spots: [[62.4, 43.8, 4, 6.5], [69, 36, 7.5, 5.5], [74.8, 58, 2.2, 23]],
-    pin: { x: 62.4, y: 49, label: 'Торшер' },
-  },
-  {
-    title: 'Деталі',
-    text: 'Рослини, подушки, кераміка — те, що робить простір вашим.',
-    spots: [[29.9, 51.5, 5, 7.5], [22.7, 57.4, 4.5, 7.5], [49.7, 61, 18, 6.5], [46.6, 66, 4, 9.5], [78.8, 53, 4.5, 23], [95, 59, 6.5, 31], [27, 62.6, 2, 3.5]],
-    pin: { x: 29.9, y: 44, label: 'Рослини' },
-  },
-  {
-    title: 'Затишок',
-    text: 'Усе разом — дім, у якому хочеться залишитися.',
-  },
+const steps: { title: string; text: string; pin?: { x: number; y: number; label: string } }[] = [
+  { title: 'Порожній простір', text: 'Голі стіни, підлога і ваші побажання — з цього все починається.' },
+  { title: 'Світло', text: 'Відкриваємо вікна — денне світло стає головним матеріалом.', pin: { x: 40, y: 36, label: 'Вікна' } },
+  { title: 'Меблі', text: 'Диван, крісла, столик, пуфи й килим — планування під ваш ритм.', pin: { x: 36, y: 63, label: 'Диван і крісла' } },
+  { title: 'Освітлення', text: 'Латунний торшер дає теплий сценарій світла на вечір.', pin: { x: 62.4, y: 49, label: 'Торшер' } },
+  { title: 'Деталі', text: 'Рослини, подушки, кераміка — те, що робить простір вашим.', pin: { x: 79, y: 45, label: 'Рослини і декор' } },
+  { title: 'Затишок', text: 'Усе разом — дім, у якому хочеться залишитися.' },
 ]
 
 const FINAL = steps.length - 1
-
-function spotMask(spots: Spot[]): CSSProperties {
-  const mask = spots
-    .map(([x, y, rx, ry]) => `radial-gradient(${rx}% ${ry}% at ${x}% ${y}%, #000 45%, transparent 100%)`)
-    .join(', ')
-  return { maskImage: mask, WebkitMaskImage: mask }
-}
 
 export function RoomScene() {
   const sectionRef = useRef<HTMLElement>(null)
@@ -126,30 +90,23 @@ export function RoomScene() {
             <div className="room-scene-zoom">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                className="room-scene-base"
-                src={PHOTO}
-                alt="Світла вітальня з сірим диваном, шкіряними кріслами, дерев’яним столиком, латунним торшером і рослинами біля великих вікон"
-                width={2600}
-                height={1371}
+                className={step === 0 ? 'room-scene-base is-dim' : 'room-scene-base'}
+                src={STAGES.empty}
+                alt="Вітальня, що поступово наповнюється: від голих стін до готового інтер’єру з диваном, кріслами, торшером і рослинами"
+                width={1776}
+                height={896}
               />
-              {steps.map((item, index) =>
-                item.spots ? (
-                  <div
-                    key={item.title}
-                    className={index <= step ? 'room-scene-layer is-on' : 'room-scene-layer'}
-                    style={spotMask(item.spots)}
-                    aria-hidden="true"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={PHOTO} alt="" width={2600} height={1371} />
-                  </div>
-                ) : null,
-              )}
-              <div className={step >= FINAL ? 'room-scene-layer is-on' : 'room-scene-layer'} aria-hidden="true">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={PHOTO} alt="" width={2600} height={1371} />
-              </div>
+              <div className={step >= 1 ? 'room-scene-sun is-on' : 'room-scene-sun'} aria-hidden="true" />
+              {([
+                [STAGES.furniture, 2],
+                [STAGES.lamp, 3],
+                [STAGES.full, 4],
+              ] as const).map(([src, from]) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={src} className={step >= from ? 'room-scene-layer is-on' : 'room-scene-layer'} src={src} alt="" aria-hidden="true" width={1776} height={896} />
+              ))}
               <div className={step >= 3 ? 'room-scene-glow is-on' : 'room-scene-glow'} aria-hidden="true" />
+              <div className={step >= FINAL ? 'room-scene-warm is-on' : 'room-scene-warm'} aria-hidden="true" />
               {steps.map((item, index) =>
                 item.pin ? (
                   <span

@@ -2162,7 +2162,7 @@ body,
 @media (max-width: 480px) { .header-top { gap: 10px; } }
 @media (max-width: 380px) { .header-cta { display: none; } }
 
-/* Scroll scene: one room photo, items come to life step by step */
+/* Scroll scene: the same room goes from bare walls to a finished home */
 .room-scene { --p: 0; --mx: 0; --my: 0; position: relative; height: 440vh; border-top: 1px solid var(--border); }
 .room-scene-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; grid-template-columns: minmax(260px, 0.6fr) 1.4fr; align-items: center; gap: 4vw; width: min(100%, 1680px); margin: 0 auto; padding: 96px 5vw 36px 7vw; overflow: hidden; }
 .room-scene-copy h2 { margin: 18px 0 28px; font: 400 clamp(32px, 3.6vw, 54px)/1.02 var(--font-serif); letter-spacing: -0.045em; }
@@ -2179,13 +2179,18 @@ body,
 .room-scene-progress { height: 2px; margin-top: 22px; background: var(--border); }
 .room-scene-progress span { display: block; height: 100%; width: calc(var(--p) * 100%); background: var(--accent); }
 
-.room-scene-stage { position: relative; width: 100%; aspect-ratio: 2600 / 1371; max-height: 76vh; border-radius: 28px; overflow: hidden; background: #d9d4cc; box-shadow: 0 40px 80px -40px rgb(40 26 16 / 45%), 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent); isolation: isolate; }
+.room-scene-stage { position: relative; width: 100%; aspect-ratio: 1776 / 896; max-height: 76vh; border-radius: 28px; overflow: hidden; background: #d9d4cc; box-shadow: 0 40px 80px -40px rgb(40 26 16 / 45%), 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent); isolation: isolate; }
 .room-scene-stage::after { content: ''; position: absolute; inset: 12px; z-index: 4; border: 1px solid rgb(255 255 255 / 40%); border-radius: 18px; pointer-events: none; }
-.room-scene-canvas { position: absolute; left: 0; top: 50%; width: 100%; aspect-ratio: 2600 / 1371; transform: translateY(-50%); }
+.room-scene-canvas { position: absolute; left: 0; top: 50%; width: 100%; aspect-ratio: 1776 / 896; transform: translateY(-50%); }
 .room-scene-zoom { position: absolute; inset: 0; transform: translate(calc(var(--mx) * -10px), calc(var(--my) * -6px)) scale(calc(1.1 - var(--p) * 0.08)); transition: transform .6s cubic-bezier(.2,.7,.2,1); will-change: transform; }
 .room-scene-zoom img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
-.room-scene-base { filter: grayscale(1) contrast(.7) brightness(1.2) blur(.6px); }
-.room-scene-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s cubic-bezier(.4,0,.2,1); mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
+.room-scene-base { transition: filter 1.4s ease; }
+.room-scene-base.is-dim { filter: brightness(.78) saturate(.45) contrast(.92); }
+.room-scene-sun, .room-scene-warm { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 1.4s ease; }
+.room-scene-sun { background: linear-gradient(115deg, transparent 30%, rgb(255 226 170 / 28%) 48%, transparent 66%), radial-gradient(40% 60% at 90% 40%, rgb(255 236 200 / 30%), transparent 70%); mix-blend-mode: soft-light; }
+.room-scene-warm { background: radial-gradient(70% 90% at 60% 45%, rgb(255 196 120 / 22%), transparent 70%), linear-gradient(to bottom, rgb(255 210 150 / 10%), rgb(60 30 10 / 18%)); mix-blend-mode: soft-light; }
+.room-scene-sun.is-on, .room-scene-warm.is-on { opacity: 1; }
+.room-scene-layer { opacity: 0; transition: opacity 1.3s cubic-bezier(.4,0,.2,1); }
 .room-scene-layer.is-on { opacity: 1; }
 .room-scene-glow { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(22% 30% at 62.4% 47%, rgb(255 200 120 / 45%), transparent 70%); mix-blend-mode: soft-light; transition: opacity 1.4s ease; }
 .room-scene-glow.is-on { opacity: 1; }
@@ -2216,6 +2221,6 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .room-scene { height: auto; }
   .room-scene-sticky { position: static; height: auto; }
-  .room-scene-zoom, .room-scene-layer, .room-scene-glow { transition: none; transform: none; }
+  .room-scene-zoom, .room-scene-layer, .room-scene-glow, .room-scene-sun, .room-scene-warm, .room-scene-base { transition: none; transform: none; }
   .room-scene-caption strong, .room-scene-pin i { animation: none; }
 }
