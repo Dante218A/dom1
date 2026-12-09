@@ -14,6 +14,7 @@ export interface ContactRequest {
   booking_time: string | null
   meeting_format: 'online' | 'offline' | null
   status: 'new' | 'done'
+  deleted_at?: string | null
 }
 
 // Latest form requests for staff. Returns null when the migration has not

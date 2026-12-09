@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2, FolderOpen, LayoutDashboard, Hourglass, LockKeyhole, LogOut, MessageCircle, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2, FolderOpen, HardHat, LayoutDashboard, Hourglass, LockKeyhole, LogOut, MessageCircle, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
 import { ProjectDetail, type ProjectTab } from '@/components/project-detail'
@@ -16,6 +16,7 @@ import { ClientProjectDialog } from '@/components/client-project-dialog'
 const tabs: { id: ProjectTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Огляд проєкту', icon: LayoutDashboard },
   { id: 'stages', label: 'Етапи', icon: CheckCircle2 },
+  { id: 'construction', label: 'Хід будівництва', icon: HardHat },
   { id: 'files', label: 'Документи й візуалізації', icon: FolderOpen },
   { id: 'messages', label: 'Коментарі', icon: MessageCircle },
   { id: 'payments', label: 'Платежі', icon: Wallet },
@@ -110,7 +111,7 @@ export function PersonalCabinet({ profile, projects, templates }: { profile: Aut
                 </label>
               )}
               <nav aria-label="Розділи кабінету">
-                {tabs.map(({ id, label, icon: Icon }) => (
+                {tabs.filter(({ id }) => id !== 'construction' || (project.construction_steps?.length ?? 0) > 0).map(({ id, label, icon: Icon }) => (
                   <button key={id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}>
                     {locked(id) ? <LockKeyhole /> : <Icon />}<span>{label}</span>
                     {id === 'messages' && project.project_comments.length > 0 && <i>{project.project_comments.length}</i>}

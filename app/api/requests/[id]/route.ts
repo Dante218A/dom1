@@ -1,49 +1,40 @@
 import { NextResponse } from 'next/server'
-import { getAccessToken } from '@/lib/supabase-auth'
-import { getSupabaseEnv } from '@/lib/auth-session'
+import { fail, isForeignOrigin, readJson, rest, restError, UUID_PATTERN } from '@/lib/admin-api'
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+type Context = { params: Promise<{ id: string }> }
 
-// Marks a form request as handled or new again. RLS only lets staff do it.
-export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const origin = request.headers.get('origin')
-  const host = request.headers.get('host')
-  if (origin && host && new URL(origin).host !== host) {
-    return NextResponse.json({ error: 'Запит відхилено.' }, { status: 403 })
-  }
-
+// Marks a form request as read / new again, or moves it to the trash and back:
+// { status: 'new' | 'done' } or { deleted: true | false }. RLS only lets staff do it.
+export async function PATCH(request: Request, { params }: Context) {
+  if (isForeignOrigin(request)) return fail('Запит відхилено.', 403)
   const { id } = await params
-  let status = ''
-  try {
-    const payload = await request.json() as { status?: unknown }
-    status = typeof payload.status === 'string' ? payload.status : ''
-  } catch {
-    // handled below
-  }
-  if (!UUID_PATTERN.test(id) || (status !== 'new' && status !== 'done')) {
-    return NextResponse.json({ error: 'Некоректний запит.' }, { status: 400 })
-  }
+  const body = await readJson(request)
+  if (!UUID_PATTERN.test(id) || !body) return fail('Некоректний запит.', 400)
 
-  const env = getSupabaseEnv()
-  const token = await getAccessToken()
-  if (!env || !token) return NextResponse.json({ error: 'Увійдіть ще раз.' }, { status: 401 })
-
-  try {
-    const response = await fetch(`${env.url}/rest/v1/contact_requests?id=eq.${id}`, {
-      method: 'PATCH',
-      headers: {
-        apikey: env.key,
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=representation',
-      },
-      body: JSON.stringify({ status }),
-      cache: 'no-store',
-    })
-    const rows = response.ok ? await response.json() as unknown[] : []
-    if (rows.length === 0) return NextResponse.json({ error: 'Немає доступу до цієї заявки.' }, { status: 403 })
-    return NextResponse.json({ ok: true })
-  } catch {
-    return NextResponse.json({ error: 'Сервіс тимчасово недоступний.' }, { status: 502 })
+  const fields: Record<string, unknown> = {}
+  if (body.status !== undefined) {
+    if (body.status !== 'new' && body.status !== 'done') return fail('Некоректний запит.', 400)
+    fields.status = body.status
   }
+  if (body.deleted !== undefined) {
+    if (typeof body.deleted !== 'boolean') return fail('Некоректний запит.', 400)
+    fields.deleted_at = body.deleted ? new Date().toISOString() : null
+  }
+  if (Object.keys(fields).length === 0) return fail('Немає змін.', 400)
+
+  const updated = await rest(`contact_requests?id=eq.${id}`, 'PATCH', fields)
+  if (!updated.ok) return restError(updated)
+  if (updated.rows.length === 0) return fail('Немає доступу до цієї заявки.', 403)
+  return NextResponse.json({ ok: true })
+}
+
+// Removes a request for good — only one that is already in the trash.
+export async function DELETE(request: Request, { params }: Context) {
+  if (isForeignOrigin(request)) return fail('Запит відхилено.', 403)
+  const { id } = await params
+  if (!UUID_PATTERN.test(id)) return fail('Некоректний запит.', 400)
+  const removed = await rest(`contact_requests?id=eq.${id}&deleted_at=not.is.null`, 'DELETE')
+  if (!removed.ok) return restError(removed)
+  if (removed.rows.length === 0) return fail('Спершу перемістіть заявку у «Видалені».', 409)
+  return NextResponse.json({ ok: true })
 }

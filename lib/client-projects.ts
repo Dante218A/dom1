@@ -83,6 +83,8 @@ export interface Project {
   target_date: string | null
   project_stages: ProjectStage[]
   project_files: ProjectFile[]
+  /** Building steps with actual dates (only once the studio starts construction tracking). */
+  construction_steps?: { id: string; project_id: string; position: number; title: string; start_date: string | null; end_date: string | null }[]
   project_comments: ProjectComment[]
   project_payments: ProjectPayment[]
   project_members: ProjectMember[]
@@ -113,6 +115,7 @@ const SELECT = [
   'project_comments(id,stage_id,author_id,body,created_at,client_profiles(full_name,role))',
   'project_payments(id,description,amount,currency,status,paid_at,created_at)',
   'project_members(user_id,member_role,client_profiles(full_name))',
+  'construction_steps(id,project_id,position,title,start_date,end_date)',
 ].join(',')
 
 const byDate = (a: { created_at: string }, b: { created_at: string }) => a.created_at.localeCompare(b.created_at)
@@ -144,6 +147,7 @@ export async function getProjects({ includeDeleted = false } = {}): Promise<Proj
       project_comments: [...(project.project_comments ?? [])].sort(byDate),
       project_payments: [...(project.project_payments ?? [])].sort(byDate),
       project_members: project.project_members ?? [],
+      construction_steps: [...(project.construction_steps ?? [])].sort((a, b) => a.position - b.position),
     }))
   } catch {
     return null

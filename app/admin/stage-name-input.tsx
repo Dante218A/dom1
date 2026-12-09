@@ -2,7 +2,15 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, HardHat, Palette, Shapes } from 'lucide-react'
+import { stageGroup, STAGE_NAME_GROUPS, type StageGroupId } from '@/lib/project-template'
+
+const groupMeta: Record<StageGroupId, { label: string; icon: typeof Palette }> = {
+  design: { label: STAGE_NAME_GROUPS[0].label, icon: Palette },
+  build: { label: STAGE_NAME_GROUPS[1].label, icon: HardHat },
+  other: { label: 'Інші назви з шаблонів', icon: Shapes },
+}
+const groupOrder: StageGroupId[] = ['design', 'build', 'other']
 
 // Stage name field: pick a typical name from the list or type any other.
 // The list floats above everything (fixed position), so scrolling containers
@@ -26,9 +34,14 @@ export function StageNameInput({ value, onChange, names, used, label, autoFocus 
 
   const query = filter.trim().toLowerCase()
   const current = value.trim().toLowerCase()
-  const options = names
-    .filter((name) => !query || name.toLowerCase().includes(query))
-    .sort((a, b) => Number(used.has(a.toLowerCase()) && a.toLowerCase() !== current) - Number(used.has(b.toLowerCase()) && b.toLowerCase() !== current))
+  // Names split into design / construction / other, numbered within each group
+  // in working order (the number stays the same while filtering).
+  const groups = groupOrder.map((id) => ({
+    id,
+    items: names.filter((name) => stageGroup(name) === id).map((name, i) => ({ name, number: i + 1 }))
+      .filter(({ name }) => !query || name.toLowerCase().includes(query)),
+  })).filter((group) => group.items.length > 0)
+  const options = groups.flatMap((group) => group.items.map((item) => item.name))
 
   function show(withFilter: string) {
     setFilter(withFilter)
@@ -116,21 +129,33 @@ export function StageNameInput({ value, onChange, names, used, label, autoFocus 
           style={{ top: box.top, left: box.left, width: box.width }}
         >
           {options.length === 0 && <li className="tpl-name-empty">Такої назви в списку немає — вона збережеться так, як ви її вписали.</li>}
-          {options.map((name, index) => {
-            const isCurrent = name.toLowerCase() === current
-            const taken = used.has(name.toLowerCase()) && !isCurrent
+          {groups.map((group) => {
+            const { label, icon: Icon } = groupMeta[group.id]
             return (
-              <li
-                key={name}
-                role="option"
-                aria-selected={isCurrent}
-                data-active={index === active}
-                className={taken ? 'is-taken' : ''}
-                onMouseEnter={() => setActive(index)}
-                onMouseDown={(event) => { event.preventDefault(); choose(name) }}
-              >
-                <span>{name}</span>
-                {isCurrent ? <Check /> : taken ? <small>вже є</small> : null}
+              <li key={group.id} role="presentation" className={`tpl-name-group is-${group.id}`}>
+                <span className="tpl-name-group-title"><Icon /> {label}</span>
+                <ul role="group" aria-label={label}>
+                  {group.items.map(({ name, number }) => {
+                    const index = options.indexOf(name)
+                    const isCurrent = name.toLowerCase() === current
+                    const taken = used.has(name.toLowerCase()) && !isCurrent
+                    return (
+                      <li
+                        key={name}
+                        role="option"
+                        aria-selected={isCurrent}
+                        data-active={index === active}
+                        className={taken ? 'is-taken' : ''}
+                        onMouseEnter={() => setActive(index)}
+                        onMouseDown={(event) => { event.preventDefault(); choose(name) }}
+                      >
+                        <i className="tpl-name-num">{number}</i>
+                        <span>{name}</span>
+                        {isCurrent ? <Check /> : taken ? <small>вже є</small> : null}
+                      </li>
+                    )
+                  })}
+                </ul>
               </li>
             )
           })}

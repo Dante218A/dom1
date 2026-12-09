@@ -21,7 +21,15 @@ export interface ProjectTemplate {
   updated_at: string
   template_stages: TemplateStage[]
 }
-export interface TeamMember { id: string; full_name: string; role: string | null; phone: string | null }
+export interface TeamMember {
+  id: string
+  full_name: string
+  role: string | null
+  phone: string | null
+  profile_id?: string | null
+  /** The site account this person signs in with (gives access to the control panel). */
+  account?: { full_name: string | null; email: string | null } | null
+}
 
 async function read<T>(path: string): Promise<T | null> {
   const env = getSupabaseEnv()
@@ -56,5 +64,5 @@ export async function getTemplates(): Promise<ProjectTemplate[] | null> {
 
 // The studio team: foremen and specialists who can be put in charge of stages and tasks.
 export async function getTeam(): Promise<TeamMember[] | null> {
-  return read<TeamMember[]>('team_members?select=id,full_name,role,phone&order=full_name.asc')
+  return read<TeamMember[]>('team_members?select=id,full_name,role,phone,profile_id,account:client_profiles(full_name,email)&order=full_name.asc')
 }
