@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowDown, ArrowRight, ArrowUp, Check, HardHat, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Check, HardHat, Pencil, Plus, Trash2, X, ChevronDown } from 'lucide-react'
 import type { ClientOption, Project, ProjectStage, ProjectTask, StageStatus } from '@/lib/client-projects'
 import type { ProjectTemplate, TeamMember } from '@/lib/admin-templates'
 import { StageMaterials } from '@/components/stage-materials'
@@ -321,6 +321,9 @@ export function StageEditor({ project, team, currentUserId }: { project: Project
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
+  // Stages are folded: a click on the name opens the details below it.
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const toggle = (id: string) => setOpen((set) => { const next = new Set(set); if (next.has(id)) next.delete(id); else next.add(id); return next })
 
   useEffect(() => { setStages(project.project_stages) }, [project.project_stages])
 
@@ -411,10 +414,22 @@ export function StageEditor({ project, team, currentUserId }: { project: Project
               <StageForm stage={stage} busy={busy === stage.id} onCancel={() => setEditingId(null)} onSave={(form) => save(stage, form)} />
             ) : (
               <div className="pe-stage-body">
-                <div className="pe-stage-title">
-                  <strong>{stage.title}</strong>
-                  {(stage.start_date || stage.due_date) && <small>{stageDates(stage)}</small>}
-                </div>
+                <button type="button" className={`pe-stage-toggle${open.has(stage.id) ? ' is-open' : ''}`} aria-expanded={open.has(stage.id)} onClick={() => toggle(stage.id)}>
+                  <span className="pe-stage-title">
+                    <strong>{stage.title}</strong>
+                    <span className={`pe-stage-pill is-${stage.status}`}>{stageStatusLabel[stage.status]}</span>
+                  </span>
+                  <span className="pe-stage-summary">
+                    {(stage.start_date || stage.due_date) && <small>{stageDates(stage)}</small>}
+                    {stage.responsible_id && <small><HardHat /> {team.find((m) => m.id === stage.responsible_id)?.full_name ?? 'призначено'}</small>}
+                    <small>{stage.project_tasks.filter((t) => t.done).length}/{stage.project_tasks.length} задач</small>
+                    <span className="pe-stage-mini" aria-hidden="true"><i style={{ width: `${stage.status === 'completed' ? 100 : stage.progress}%` }} /></span>
+                    <b>{stage.status === 'completed' ? 100 : stage.progress}%</b>
+                  </span>
+                  <ChevronDown className="pe-stage-chevron" />
+                </button>
+                {open.has(stage.id) && (
+                <div className="pe-stage-details">
                 {stage.description && <p>{stage.description}</p>}
                 <label className="pe-responsible">
                   <HardHat />
@@ -445,6 +460,8 @@ export function StageEditor({ project, team, currentUserId }: { project: Project
                 </div>
                 <StageTasks stage={stage} team={team} onChanged={() => router.refresh()} />
                 <StageMaterials project={project} stage={stage} currentUserId={currentUserId} isStaff />
+                </div>
+                )}
               </div>
             )}
 

@@ -1,12 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Check, CircleDot, Construction, Lock, Play, RotateCcw, Undo2 } from 'lucide-react'
 import type { Project } from '@/lib/client-projects'
 import { stepState, type ConstructionStep, type StepState } from '@/lib/construction-shared'
 
-const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv' }).format(new Date())
+const today = () => {
+  // Kyiv calendar day as YYYY-MM-DD, independent of the browser's locale data.
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${get('year')}-${get('month')}-${get('day')}`
+}
 const shortDay = (value: string) =>
   new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(value))
 const days = (from: string, to: string) => Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86_400_000) + 1
@@ -70,25 +75,49 @@ export function ProjectConstruction({ project, steps }: { project: Project; step
   return <ConstructionBoard project={project} steps={steps} />
 }
 
-function ConstructionBoard({ project, steps }: { project: Project; steps: ConstructionStep[] }) {
+type Action = 'start' | 'finish' | 'undo_start' | 'undo_finish'
+
+// Applies a mark to the local copy right away, so the board answers instantly.
+function applyMark(list: ConstructionStep[], id: string, action: Action, day?: string): ConstructionStep[] {
+  return list.map((step) => {
+    if (step.id !== id) return step
+    if (action === 'start') return { ...step, start_date: day ?? today(), starter: null }
+    if (action === 'finish') return { ...step, end_date: day ?? today(), finisher: null }
+    if (action === 'undo_start') return { ...step, start_date: null, starter: null }
+    return { ...step, end_date: null, finisher: null }
+  })
+}
+
+function ConstructionBoard({ project, steps: saved }: { project: Project; steps: ConstructionStep[] }) {
   const router = useRouter()
-  const [dates, setDates] = useState<Record<string, string>>({})
+  const [steps, setSteps] = useState(saved)
+  const [startDates, setStartDates] = useState<Record<string, string>>({})
+  const [endDates, setEndDates] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  // Fresh data from the server (names of who marked) replaces the local copy.
+  useEffect(() => { if (!busy) setSteps(saved) }, [saved]) // eslint-disable-line react-hooks/exhaustive-deps
   const info = summary(steps)
   const percent = Math.round((info.done / info.total) * 100)
 
-  async function mark(step: ConstructionStep, action: 'start' | 'finish' | 'undo_start' | 'undo_finish') {
-    if (action === 'undo_finish' && !window.confirm(`Відкрити етап «${step.title}» знову? Дату завершення буде знято.`)) return
-    if (action === 'undo_start' && !window.confirm(`Скасувати початок етапу «${step.title}»?`)) return
+  async function run(step: ConstructionStep, actions: { action: Action; date?: string }[]) {
+    const before = steps
+    let next = steps
+    for (const { action, date } of actions) next = applyMark(next, step.id, action, date)
+    setSteps(next)
     setBusy(step.id)
     setErrors((e) => ({ ...e, [step.id]: '' }))
-    const problem = await send(`/api/admin/construction/${step.id}`, 'PATCH', {
-      action,
-      date: action === 'start' || action === 'finish' ? dates[step.id] || today() : undefined,
-    })
+    for (const { action, date } of actions) {
+      const problem = await send(`/api/admin/construction/${step.id}`, 'PATCH', date ? { action, date } : { action })
+      if (problem) {
+        setErrors((e) => ({ ...e, [step.id]: problem }))
+        setSteps(before)
+        setBusy(null)
+        router.refresh()
+        return
+      }
+    }
     setBusy(null)
-    if (problem) { setErrors((e) => ({ ...e, [step.id]: problem })); return }
     router.refresh()
   }
 
@@ -122,7 +151,11 @@ function ConstructionBoard({ project, steps }: { project: Project; steps: Constr
         {steps.map((step, index) => {
           const state = stepState(steps, index)
           const next = steps[index + 1]
+          const previous = steps[index - 1]
           const canReopen = state === 'done' && !(next && next.start_date)
+          const isBusy = busy === step.id
+          const startValue = startDates[step.id] ?? step.start_date ?? today()
+          const endValue = endDates[step.id] ?? today()
           return (
             <li key={step.id} className={`cs-step is-${state}`}>
               <span className="cs-num" aria-hidden="true">{state === 'done' ? <Check /> : state === 'waiting' ? <Lock /> : step.position}</span>
@@ -137,7 +170,7 @@ function ConstructionBoard({ project, steps }: { project: Project; steps: Constr
                   ) : step.start_date ? (
                     <>Почато {shortDay(step.start_date)} · {days(step.start_date, today())}-й день</>
                   ) : state === 'waiting' ? (
-                    <>Після завершення етапу «{steps[index - 1]?.title}»</>
+                    <>Після завершення етапу «{previous?.title}»</>
                   ) : (
                     <>Ще не почато</>
                   )}
@@ -151,40 +184,44 @@ function ConstructionBoard({ project, steps }: { project: Project; steps: Constr
                 {errors[step.id] && <p className="pe-error" role="alert">{errors[step.id]}</p>}
               </div>
 
-              <div className="cs-actions">
-                {(state === 'ready' || state === 'active') && (
-                  <>
-                    <input
-                      type="date"
-                      className="cs-date"
-                      value={dates[step.id] ?? today()}
-                      max={today()}
-                      min={state === 'active' ? step.start_date ?? undefined : steps[index - 1]?.end_date ?? undefined}
-                      onChange={(event) => setDates((d) => ({ ...d, [step.id]: event.target.value }))}
-                      aria-label={state === 'ready' ? `Дата початку: ${step.title}` : `Дата завершення: ${step.title}`}
-                    />
-                    {state === 'ready' ? (
-                      <button type="button" className="pe-btn pe-btn-solid cs-go-btn" disabled={busy === step.id} onClick={() => mark(step, 'start')}>
-                        <Play /> Почати
-                      </button>
+              {(state === 'ready' || state === 'active') && (
+                <div className="cs-marks">
+                  <div className={`cs-mark${step.start_date ? ' is-set' : ''}`}>
+                    <span className="cs-mark-label">Початок</span>
+                    {step.start_date ? (
+                      <>
+                        <span className="cs-mark-value"><Check /> {shortDay(step.start_date)}</span>
+                        <button type="button" className="cs-undo" disabled={isBusy} onClick={() => run(step, [{ action: 'undo_start' }])}><Undo2 /> Скасувати</button>
+                      </>
                     ) : (
-                      <button type="button" className="pe-btn pe-btn-solid cs-finish-btn" disabled={busy === step.id} onClick={() => mark(step, 'finish')}>
-                        <Check /> Завершити
-                      </button>
+                      <>
+                        <input type="date" className="cs-date" value={startValue} max={today()} min={previous?.end_date ?? undefined}
+                          onChange={(event) => setStartDates((d) => ({ ...d, [step.id]: event.target.value }))} aria-label={`Дата початку: ${step.title}`} />
+                        <button type="button" className="pe-btn pe-btn-solid cs-go-btn" disabled={isBusy} onClick={() => run(step, [{ action: 'start', date: startValue }])}><Play /> Почати</button>
+                      </>
                     )}
-                    {state === 'active' && (
-                      <button type="button" className="pe-icon-btn" title="Скасувати початок" aria-label={`Скасувати початок: ${step.title}`} disabled={busy === step.id} onClick={() => mark(step, 'undo_start')}>
-                        <Undo2 />
-                      </button>
-                    )}
-                  </>
-                )}
-                {canReopen && (
-                  <button type="button" className="pe-icon-btn" title="Відкрити знову" aria-label={`Відкрити знову: ${step.title}`} disabled={busy === step.id} onClick={() => mark(step, 'undo_finish')}>
-                    <RotateCcw />
-                  </button>
-                )}
-              </div>
+                  </div>
+                  <div className="cs-mark">
+                    <span className="cs-mark-label">Завершення</span>
+                    <input type="date" className="cs-date" value={endValue} max={today()} min={step.start_date ?? startValue}
+                      onChange={(event) => setEndDates((d) => ({ ...d, [step.id]: event.target.value }))} aria-label={`Дата завершення: ${step.title}`} />
+                    <button
+                      type="button"
+                      className="pe-btn pe-btn-solid cs-finish-btn"
+                      disabled={isBusy}
+                      title={step.start_date ? undefined : 'Етап буде відмічено як почато і завершено'}
+                      onClick={() => run(step, step.start_date ? [{ action: 'finish', date: endValue }] : [{ action: 'start', date: startValue }, { action: 'finish', date: endValue }])}
+                    ><Check /> Завершити</button>
+                  </div>
+                </div>
+              )}
+              {state === 'done' && (
+                <div className="cs-marks is-done">
+                  {canReopen
+                    ? <button type="button" className="cs-undo" disabled={isBusy} onClick={() => run(step, [{ action: 'undo_finish' }])}><RotateCcw /> Скасувати завершення</button>
+                    : next && <small className="cs-locked-note">Щоб змінити, спершу скасуйте початок етапу «{next.title}»</small>}
+                </div>
+              )}
             </li>
           )
         })}
