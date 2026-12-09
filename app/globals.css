@@ -3941,3 +3941,10 @@ button.cl-row:hover .cl-go { color: var(--accent); transform: translateX(3px); }
 .cr-axis { display: grid; grid-template-columns: minmax(140px, 220px) 1fr 64px; gap: 12px; margin: 8px 0 0; }
 .cr-axis-track { display: flex; justify-content: space-between; }
 @media (max-width: 700px) { .cr-axis { grid-template-columns: 1fr 52px; margin: 8px 0 0; } .cr-axis > span:first-child { display: none; } }
+.cs-kicker { display: block; margin-bottom: 4px; color: var(--accent); font-size: 10px; letter-spacing: .14em; }
+.cs-start { margin-top: 18px; }
+.cs-start p { max-width: 560px; line-height: 1.6; }
+.cs-start + *, .admin-tab-row + .cs-board { margin-top: 18px; }
+.admin-tab-row ~ .cs-board { margin-top: 18px; }
+.cs-board { --cs-done: #5f7f5a; --cs-active: #b8862f; --cs-ready: #3f6f8f; }
+:root[data-theme='dark'] .cs-board, :root[data-theme='newyear'] .cs-board { --cs-done: #8fb486; --cs-active: #e0b25c; --cs-ready: #7fb0d2; }
