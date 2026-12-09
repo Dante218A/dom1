@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  ArrowLeft, ArrowUpRight, BarChart3, Bell, Construction, CheckCircle2, ChevronRight, FolderKanban, FolderOpen,
+  ArrowLeft, ArrowUpRight, BarChart3, Bell, CheckCircle2, ChevronRight, FolderKanban, FolderOpen,
   HardHat, Inbox, Layers, LayoutDashboard, LogIn, Mail, MessageCircle, Pencil, Phone, Plus, RotateCcw, Building2, CalendarPlus, Eye, Hourglass, Trash2, UserRound, Users, Wallet,
 } from 'lucide-react'
 import { ProjectDetail, type ProjectTab } from '@/components/project-detail'
@@ -17,7 +17,7 @@ import { ClientsSection } from './clients-section'
 import { TrashSection } from './trash-section'
 import { ProjectBrowser } from './project-browser'
 import { AdminOverview } from './admin-overview'
-import { ConstructionSection } from './construction-section'
+import { ProjectConstruction } from './construction-section'
 import { NotificationsSection } from './notifications-section'
 import type { ConstructionStep, StaffNotification } from '@/lib/construction-shared'
 import type { ProjectTemplate, TeamMember } from '@/lib/admin-templates'
@@ -26,7 +26,7 @@ import type { ContactRequest } from '@/lib/contact-requests'
 import { pageLabel } from '@/lib/page-labels'
 import { formatDay, formatMoney, initials, projectMeta, projectStatusLabel, projectSummary } from '@/lib/project-format'
 
-type Section = 'overview' | 'notifications' | 'requests' | 'projects' | 'construction' | 'objects' | 'clients' | 'templates' | 'team' | 'visits' | 'logins' | 'trash'
+type Section = 'overview' | 'notifications' | 'requests' | 'projects' | 'objects' | 'clients' | 'templates' | 'team' | 'visits' | 'logins' | 'trash'
 
 const providerLabels = { password: 'Пароль', google: 'Google', invite: 'Запрошення' } as const
 const formatNumber = (value: number) => new Intl.NumberFormat('uk-UA').format(value)
@@ -38,7 +38,6 @@ const sections: { id: Section; label: string; icon: typeof LayoutDashboard }[] =
   { id: 'notifications', label: 'Сповіщення', icon: Bell },
   { id: 'requests', label: 'Заявки', icon: Inbox },
   { id: 'projects', label: 'Проєкти клієнтів', icon: FolderKanban },
-  { id: 'construction', label: 'Будівництво', icon: Construction },
   { id: 'objects', label: 'База об’єктів', icon: Building2 },
   { id: 'clients', label: 'Клієнти', icon: UserRound },
   { id: 'templates', label: 'Шаблони проєктів', icon: Layers },
@@ -74,9 +73,8 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
   const router = useRouter()
   const [clientView, setClientView] = useState<string | null>(null)
   const [asClient, setAsClient] = useState(false)
-  const [constructionProject, setConstructionProject] = useState<string | null>(null)
   const unreadNotifications = notifications.filter((n) => !n.read_at).length
-  const openConstruction = (id: string) => { setConstructionProject(id); setSection('construction'); setProjectId(null) }
+  const openConstruction = (id: string) => { setSection('projects'); setProjectId(id); setTab('construction'); setAsClient(false) }
   const [projectFilter, setProjectFilter] = useState<'active' | 'done' | 'all'>('active')
   const [pickedClient, setPickedClient] = useState<string | undefined>(undefined)
   const [section, setSection] = useState<Section>('overview')
@@ -128,7 +126,7 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
     if (projectId === target.id) setProjectId(null)
     router.refresh()
   }
-  const openSection = (id: Section) => { setSection(id); setProjectId(null); setClientView(null); setConstructionProject(null) }
+  const openSection = (id: Section) => { setSection(id); setProjectId(null); setClientView(null) }
 
   const pendingProjects = projects?.filter((p) => !p.confirmed_at) ?? []
   const activeProjects = projects?.filter((p) => p.status !== 'completed').length ?? 0
@@ -263,7 +261,9 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
               ? <div className="admin-as-client"><ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId="" /></div>
               : tab === 'stages'
                 ? <StageEditor project={project} team={team ?? []} currentUserId={profile.id} />
-                : <ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId={profile.id} isStaff />}
+                : tab === 'construction'
+                  ? <ProjectConstruction key={project.id} project={project} steps={construction.filter((step) => step.project_id === project.id)} />
+                  : <ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId={profile.id} isStaff />}
           </>
         )}
 
@@ -315,9 +315,6 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
           </>
         )}
         {section === 'trash' && <TrashSection projects={trashed} requests={trashedRequests} onRequestRestored={(id) => patchRequest(id, { deleted_at: null })} onRequestDeleted={dropRequest} />}
-        {section === 'construction' && (
-          <ConstructionSection key={constructionProject ?? 'all'} projects={(projects ?? []).filter((p) => p.confirmed_at)} steps={construction} onOpenProject={openProject} initialProjectId={constructionProject} />
-        )}
         {section === 'notifications' && <NotificationsSection notifications={notifications} onOpenProject={openConstruction} />}
         {section === 'templates' && <TemplatesSection templates={templates} />}
         {section === 'team' && <TeamSection team={team} isAdmin={profile.role === 'admin'} />}

@@ -41,101 +41,36 @@ function summary(steps: ConstructionStep[]) {
   return { done, total: steps.length, active: steps[activeIndex] ?? null, ready: steps[readyIndex] ?? null }
 }
 
-// Section «Будівництво»: every building step of a project with its start and
-// finish dates. A step opens only after the previous one is finished.
-export function ConstructionSection({ projects, steps, onOpenProject, initialProjectId }: {
-  projects: Project[]
-  steps: ConstructionStep[]
-  onOpenProject: (id: string) => void
-  initialProjectId?: string | null
-}) {
+// Tab «Хід будівництва» inside a project (studio side): every building step
+// with its start and finish dates. A step opens only after the previous one is finished.
+export function ProjectConstruction({ project, steps }: { project: Project; steps: ConstructionStep[] }) {
   const router = useRouter()
-  const byProject = new Map<string, ConstructionStep[]>()
-  for (const step of steps) byProject.set(step.project_id, [...(byProject.get(step.project_id) ?? []), step])
-  const tracked = projects.filter((p) => byProject.has(p.id))
-  const untracked = projects.filter((p) => !byProject.has(p.id) && p.status !== 'completed')
-  const [selected, setSelected] = useState<string | null>(initialProjectId && byProject.has(initialProjectId) ? initialProjectId : tracked[0]?.id ?? null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const current = projects.find((p) => p.id === selected) ?? null
-  const currentSteps = current ? byProject.get(current.id) ?? [] : []
 
-  async function startTracking(id: string) {
+  async function startTracking() {
     setBusy(true)
     setError('')
-    const problem = await send(`/api/admin/projects/${id}/construction`, 'POST')
+    const problem = await send(`/api/admin/projects/${project.id}/construction`, 'POST')
     setBusy(false)
     if (problem) { setError(problem); return }
-    setSelected(id)
     router.refresh()
   }
 
-  return (
-    <>
-      <div className="cabinet-section-title">
-        <div><span>CONSTRUCTION</span><h2>Будівництво</h2></div>
-      </div>
-      <p className="tpl-intro">
-        Етапи будівництва по кожному об’єкту: відмічайте початок і завершення з датою. Наступний етап відкривається лише після завершення попереднього.
-        Про кожен початок і завершення приходить сповіщення адміністратору та прорабу.
-      </p>
-      {error && <p className="pe-error" role="alert">{error}</p>}
-
-      {projects.length === 0 ? (
-        <p className="admin-muted">Поки немає проєктів.</p>
-      ) : (
-        <div className="cs-layout">
-          <div className="cs-projects">
-            {tracked.map((project) => {
-              const info = summary(byProject.get(project.id) ?? [])
-              return (
-                <button
-                  type="button"
-                  key={project.id}
-                  className={`cs-project${project.id === selected ? ' is-active' : ''}`}
-                  onClick={() => setSelected(project.id)}
-                >
-                  <strong>{project.title}</strong>
-                  <span className="cs-mini-track" aria-hidden="true"><span style={{ width: `${(info.done / info.total) * 100}%` }} /></span>
-                  <small>
-                    {info.done === info.total ? 'Усе завершено'
-                      : info.active ? <>Зараз: {info.active.title}</>
-                      : info.ready ? <span className="cs-go">Можна далі: {info.ready.title}</span>
-                      : null}
-                    <b>{info.done}/{info.total}</b>
-                  </small>
-                </button>
-              )
-            })}
-            {untracked.length > 0 && (
-              <div className="cs-untracked">
-                <span>Без обліку будівництва</span>
-                {untracked.map((project) => (
-                  <div key={project.id}>
-                    <span>{project.title}</span>
-                    <button type="button" className="pe-btn" disabled={busy} onClick={() => startTracking(project.id)}>
-                      <Construction /> Почати облік
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {current && currentSteps.length > 0
-            ? <ConstructionBoard key={current.id} project={current} steps={currentSteps} onOpenProject={onOpenProject} />
-            : <div className="cs-empty"><Construction /><p>Оберіть об’єкт ліворуч або натисніть «Почати облік», щоб додати етапи будівництва.</p></div>}
-        </div>
-      )}
-    </>
-  )
+  if (steps.length === 0) {
+    return (
+      <section className="cs-empty cs-start">
+        <Construction />
+        <p>Облік будівництва для цього об’єкта ще не ввімкнено. Після запуску з’являться 16 етапів — від демонтажу до навішування штор. Ви, дизайнер і прораб відмічатимете початок і завершення кожного, а клієнт бачитиме хід робіт у своєму кабінеті.</p>
+        {error && <p className="pe-error" role="alert">{error}</p>}
+        <button type="button" className="pe-btn pe-btn-solid" disabled={busy} onClick={startTracking}><Construction /> {busy ? 'Запускаю…' : 'Почати облік будівництва'}</button>
+      </section>
+    )
+  }
+  return <ConstructionBoard project={project} steps={steps} />
 }
 
-function ConstructionBoard({ project, steps, onOpenProject }: {
-  project: Project
-  steps: ConstructionStep[]
-  onOpenProject: (id: string) => void
-}) {
+function ConstructionBoard({ project, steps }: { project: Project; steps: ConstructionStep[] }) {
   const router = useRouter()
   const [dates, setDates] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
@@ -161,8 +96,8 @@ function ConstructionBoard({ project, steps, onOpenProject }: {
     <section className="cs-board" aria-label={`Будівництво: ${project.title}`}>
       <header className="cs-board-head">
         <div>
-          <h3>{project.title}</h3>
-          <button type="button" className="cs-link" onClick={() => onOpenProject(project.id)}>Відкрити проєкт <ArrowRight /></button>
+          <span className="cs-kicker">BUILD / CONSTRUCTION</span>
+          <h3>Хід будівництва</h3>
         </div>
         <div className="cs-progress">
           <strong>{info.done}<small>/{info.total}</small></strong>
