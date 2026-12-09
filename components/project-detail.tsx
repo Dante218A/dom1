@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { LockKeyhole, ArrowDownToLine, CalendarDays, Check, CheckCircle2, ChevronDown, CreditCard, FileText, HardHat, Image as ImageIcon, Phone, Send } from 'lucide-react'
+import { LockKeyhole, ArrowDownToLine, CalendarDays, Check, CheckCircle2, FileText, Image as ImageIcon, Send } from 'lucide-react'
 import type { Project, ProjectFile, ProjectStage } from '@/lib/client-projects'
 import { StageMaterials } from '@/components/stage-materials'
 import { ConstructionReport } from '@/components/construction-report'
@@ -171,15 +171,25 @@ export function ProjectDetail({ project, tab, onTab, currentUserId, isStaff = fa
       </div>
       <section className="cabinet-panel cabinet-payment-list">
         <div className="cabinet-panel-heading"><h3>Історія платежів</h3><span className="cabinet-paid-label"><CheckCircle2 /> {summary.paidPercent}% сплачено</span></div>
-        {project.project_payments.length === 0 && <p className="cabinet-muted">Платежів поки немає.</p>}
-        {project.project_payments.map((payment) => (
-          <article key={payment.id}>
-            <span className="cabinet-payment-icon"><CreditCard /></span>
-            <div><strong>{payment.description}</strong><small>{payment.paid_at ? formatDate(payment.paid_at) : 'Дата буде після оплати'}</small></div>
-            <strong>{formatMoney(Number(payment.amount), payment.currency)}</strong>
-            <span className={payment.status === 'paid' ? 'cabinet-payment-done' : 'cabinet-payment-pending'}>{paymentStatusLabel[payment.status]}</span>
-          </article>
-        ))}
+        {project.project_payments.length === 0 ? <p className="cabinet-muted">Платежів поки немає.</p> : (
+          <div className="pay-table-wrap">
+            <table className="pay-table">
+              <thead><tr><th>№</th><th>Дата</th><th>Коментар</th><th>Чек</th><th className="is-num">Сума</th></tr></thead>
+              <tbody>
+                {project.project_payments.map((payment, index) => (
+                  <tr key={payment.id} className={payment.status !== 'paid' ? 'is-muted' : undefined}>
+                    <td className="pay-no">{index + 1}</td>
+                    <td>{payment.paid_at ? formatDate(payment.paid_at) : 'Після оплати'}</td>
+                    <td className="pay-comment">{payment.description}{payment.status !== 'paid' && <small> · {paymentStatusLabel[payment.status]}</small>}</td>
+                    <td>{payment.receipt_url ? <a className="pay-receipt" href={payment.receipt_url} target="_blank" rel="noreferrer"><FileText /> {payment.receipt_name || 'Чек'}</a> : <span className="pay-none">—</span>}</td>
+                    <td className="is-num"><strong>{formatMoney(Number(payment.amount), payment.currency)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot><tr><td colSpan={4}>Разом сплачено</td><td className="is-num"><strong>{formatMoney(summary.paid, project.currency)}</strong></td></tr></tfoot>
+            </table>
+          </div>
+        )}
       </section>
     </>
   )
@@ -227,11 +237,8 @@ function CommentBox({ projectId }: { projectId: string }) {
 }
 
 function StageCard({ stage, number, project, currentUserId, isStaff }: { stage: ProjectStage; number: number; project: Project; currentUserId: string; isStaff: boolean }) {
-  const [open, setOpen] = useState(stage.status !== 'upcoming' && stage.status !== 'completed')
   const marker = stage.status === 'completed' ? 'done' : stage.status === 'upcoming' ? 'upcoming' : 'current'
   const progress = stage.status === 'completed' ? 100 : stage.progress
-  const tasks = stage.project_tasks ?? []
-  const done = tasks.filter((task) => task.done).length
   return (
     <article className={`cabinet-stage is-${stage.status}`}>
       <span className={`cabinet-stage-marker ${marker}`}>{stage.status === 'completed' ? <Check /> : number}</span>
@@ -240,11 +247,13 @@ function StageCard({ stage, number, project, currentUserId, isStaff }: { stage: 
           <h3>{stage.title}</h3>
           <span className={`cabinet-stage-chip is-${stage.status}`}>{stageStatusLabel[stage.status]}</span>
         </div>
-        {(stage.start_date || stage.due_date) && (
+        {(stage.started_on || stage.start_date || stage.finished_on || stage.due_date) && (
           <p className="cabinet-stage-dates">
             <CalendarDays />
-            {stage.start_date && <span>Початок <strong>{formatDay(stage.start_date)}</strong></span>}
-            {stage.due_date && <span>{stage.status === 'completed' ? 'Завершено' : 'Планове завершення'} <strong>{formatDate(stage.due_date)}</strong></span>}
+            {(stage.started_on || stage.start_date) && <span>Початок <strong>{formatDay((stage.started_on || stage.start_date)!)}</strong></span>}
+            {stage.finished_on
+              ? <span>Завершено <strong>{formatDate(stage.finished_on)}</strong></span>
+              : stage.due_date && <span>{stage.status === 'completed' ? 'Завершено' : 'Планове завершення'} <strong>{formatDate(stage.due_date)}</strong></span>}
           </p>
         )}
         <div className="cabinet-stage-progress" aria-label={`Виконано ${progress}%`}>
@@ -254,31 +263,6 @@ function StageCard({ stage, number, project, currentUserId, isStaff }: { stage: 
         {stage.description && <p>{stage.description}</p>}
         {stage.status === 'needs_changes' && <p className="cabinet-stage-note">Студія вносить правки за вашими коментарями.</p>}
         {stage.status === 'review' && <p className="cabinet-stage-note">Етап чекає вашого погодження. Залиште коментар, якщо потрібні зміни.</p>}
-        {stage.responsible && (
-          <div className="cabinet-stage-person">
-            <HardHat />
-            <span>Відповідальний: <strong>{stage.responsible.full_name}</strong>{stage.responsible.role ? ` · ${stage.responsible.role}` : ''}</span>
-            {stage.responsible.phone && <a href={`tel:${stage.responsible.phone.replace(/[^\d+]/g, '')}`}><Phone /> {stage.responsible.phone}</a>}
-          </div>
-        )}
-        {tasks.length > 0 && (
-          <div className="cabinet-stage-tasks">
-            <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-              Задачі етапу <strong>{done} з {tasks.length}</strong> <ChevronDown />
-            </button>
-            {open && (
-              <ul>
-                {tasks.map((task) => (
-                  <li key={task.id} className={task.done ? 'is-done' : ''}>
-                    <span className="cabinet-task-mark">{task.done && <Check />}</span>
-                    <span>{task.title}</span>
-                    {task.assignee && <small>{task.assignee.full_name}</small>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
         {(project.confirmed_at || isStaff) && <StageMaterials project={project} stage={stage} currentUserId={currentUserId} isStaff={isStaff} />}
       </div>
     </article>

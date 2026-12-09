@@ -61,6 +61,10 @@ export interface ProjectPayment {
   status: 'pending' | 'paid' | 'cancelled'
   paid_at: string | null
   created_at: string
+  receipt_path?: string | null
+  receipt_name?: string | null
+  /** Short-lived link to the receipt file. */
+  receipt_url?: string
 }
 export interface ProjectMember {
   user_id: string
@@ -115,12 +119,13 @@ const SELECT = [
   'project_stages(id,title,description,status,position,start_date,due_date,started_on,finished_on,progress,responsible_id,responsible:team_members(full_name,role,phone),project_tasks(id,title,position,done,assignee_id,assignee:team_members(full_name,role)))',
   'project_files(id,file_name,file_type,file_size,category,created_at,stage_id,photo_phase,external_url,caption,storage_path,uploaded_by,uploader:client_profiles(full_name,role))',
   'project_comments(id,stage_id,author_id,body,created_at,client_profiles(full_name,role))',
-  'project_payments(id,description,amount,currency,status,paid_at,created_at)',
+  'project_payments(id,description,amount,currency,status,paid_at,created_at,receipt_path,receipt_name)',
   'project_members(user_id,member_role,client_profiles(full_name))',
   'construction_steps(id,project_id,position,title,start_date,end_date)',
 ].join(',')
 
 const byDate = (a: { created_at: string }, b: { created_at: string }) => a.created_at.localeCompare(b.created_at)
+const byPaidDate = (a: ProjectPayment, b: ProjectPayment) => (a.paid_at ?? a.created_at).localeCompare(b.paid_at ?? b.created_at) || a.created_at.localeCompare(b.created_at)
 
 // Projects visible to the signed-in user. RLS limits clients to projects
 // they are members of; staff see every project. Returns null on failure.
@@ -137,7 +142,10 @@ export async function getProjects({ includeDeleted = false } = {}): Promise<Proj
     })
     if (!response.ok) return null
     const projects = await response.json() as Project[]
-    const links = await signFiles(url.replace(/\/$/, ''), key, token, projects.flatMap((p) => p.project_files ?? []))
+    const links = await signFiles(url.replace(/\/$/, ''), key, token, [
+      ...projects.flatMap((p) => (p.project_files ?? []).map((file) => file.storage_path)),
+      ...projects.flatMap((p) => (p.project_payments ?? []).map((payment) => payment.receipt_path)),
+    ])
     return projects.map((project) => ({
       ...project,
       project_stages: [...(project.project_stages ?? [])].sort((a, b) => a.position - b.position)
@@ -147,7 +155,10 @@ export async function getProjects({ includeDeleted = false } = {}): Promise<Proj
         return link ? { ...file, url: link, download_url: `${link}&download=${encodeURIComponent(file.file_name)}` } : file
       }),
       project_comments: [...(project.project_comments ?? [])].sort(byDate),
-      project_payments: [...(project.project_payments ?? [])].sort(byDate),
+      project_payments: [...(project.project_payments ?? [])].sort(byPaidDate).map((payment) => {
+        const link = payment.receipt_path ? links.get(payment.receipt_path) : undefined
+        return link ? { ...payment, receipt_url: link } : payment
+      }),
       project_members: project.project_members ?? [],
       construction_steps: [...(project.construction_steps ?? [])].sort((a, b) => a.position - b.position),
     }))
@@ -198,9 +209,9 @@ export async function getClientOptions(): Promise<ClientOption[]> {
 }
 
 // Private files are shown through short-lived signed links (one request for all files).
-async function signFiles(url: string, key: string, token: string, files: ProjectFile[]) {
+async function signFiles(url: string, key: string, token: string, allPaths: (string | null | undefined)[]) {
   const links = new Map<string, string>()
-  const paths = files.map((file) => file.storage_path).filter((path): path is string => Boolean(path))
+  const paths = allPaths.filter((path): path is string => Boolean(path))
   if (paths.length === 0) return links
   try {
     const response = await fetch(`${url}/storage/v1/object/sign/client-project-files`, {

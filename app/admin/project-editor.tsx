@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowDown, ArrowRight, ArrowUp, Check, HardHat, Pencil, Plus, Trash2, X, ChevronDown, Play, Undo2, RotateCcw } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Check, Pencil, Plus, Trash2, X, ChevronDown, Play, Undo2, RotateCcw } from 'lucide-react'
 import type { ClientOption, Project, ProjectStage, ProjectTask, StageStatus } from '@/lib/client-projects'
 import type { ProjectTemplate, TeamMember } from '@/lib/admin-templates'
 import { StageMaterials } from '@/components/stage-materials'
@@ -358,10 +358,6 @@ export function StageEditor({ project, team, currentUserId }: { project: Project
     run(stage.id, () => send(`/api/admin/stages/${stage.id}`, 'PATCH', { progress: value }))
   }
 
-  function setResponsible(stage: ProjectStage, responsible_id: string | null) {
-    setStages((list) => list.map((s) => s.id === stage.id ? { ...s, responsible_id } : s))
-    run(stage.id, () => send(`/api/admin/stages/${stage.id}`, 'PATCH', { responsible_id }))
-  }
 
   function move(index: number, delta: number) {
     const target = index + delta
@@ -426,31 +422,16 @@ export function StageEditor({ project, team, currentUserId }: { project: Project
                   </span>
                   <span className="pe-stage-summary">
                     {(stage.start_date || stage.due_date) && <small>{stageDates(stage)}</small>}
-                    {stage.responsible_id && <small><HardHat /> {team.find((m) => m.id === stage.responsible_id)?.full_name ?? 'призначено'}</small>}
-                    <small>{stage.project_tasks.filter((t) => t.done).length}/{stage.project_tasks.length} задач</small>
                     <span className="pe-stage-mini" aria-hidden="true"><i style={{ width: `${stage.status === 'completed' ? 100 : stage.progress}%` }} /></span>
                     <b>{stage.status === 'completed' ? 100 : stage.progress}%</b>
                   </span>
                   <ChevronDown className="pe-stage-chevron" />
                 </button>
+                <StageMarks stage={stage} disabled={busy === stage.id} onMark={(action, day) => mark(stage, action, day)} />
                 {open.has(stage.id) && (
                 <div className="pe-stage-details">
                 {stage.description && <p>{stage.description}</p>}
-                <label className="pe-responsible">
-                  <HardHat />
-                  <span>Відповідальний</span>
-                  <select
-                    value={stage.responsible_id ?? ''}
-                    disabled={busy !== null}
-                    onChange={(event) => setResponsible(stage, event.target.value || null)}
-                  >
-                    <option value="">— не призначено —</option>
-                    {team.map((member) => <option key={member.id} value={member.id}>{member.full_name}{member.role ? ` · ${member.role}` : ''}</option>)}
-                  </select>
-                </label>
                 <StageProgress stage={stage} disabled={busy !== null} onSave={(value) => setProgress(stage, value)} />
-                <StageMarks stage={stage} disabled={busy === stage.id} onMark={(action, day) => mark(stage, action, day)} />
-                <StageTasks stage={stage} team={team} onChanged={() => router.refresh()} />
                 <StageMaterials project={project} stage={stage} currentUserId={currentUserId} isStaff />
                 </div>
                 )}
@@ -507,83 +488,6 @@ function StageForm({ stage, busy, onCancel, onSave }: {
 }
 
 /* ---------------- Tasks inside a stage ---------------- */
-
-function StageTasks({ stage, team, onChanged }: { stage: ProjectStage; team: TeamMember[]; onChanged: () => void }) {
-  const [tasks, setTasks] = useState<ProjectTask[]>(stage.project_tasks)
-  const [title, setTitle] = useState('')
-  const [assignee, setAssignee] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [open, setOpen] = useState(false)
-
-  useEffect(() => { setTasks(stage.project_tasks) }, [stage.project_tasks])
-  const done = tasks.filter((task) => task.done).length
-
-  async function change(task: ProjectTask, patch: Partial<ProjectTask>) {
-    setTasks((list) => list.map((t) => t.id === task.id ? { ...t, ...patch } : t))
-    const result = await send(`/api/admin/tasks/${task.id}`, 'PATCH', patch)
-    if (result.error) { setError(result.error); setTasks(stage.project_tasks) } else setError('')
-    onChanged()
-  }
-
-  async function remove(task: ProjectTask) {
-    if (!window.confirm(`Видалити задачу «${task.title}»?`)) return
-    setTasks((list) => list.filter((t) => t.id !== task.id))
-    const result = await send(`/api/admin/tasks/${task.id}`, 'DELETE')
-    if (result.error) { setError(result.error); setTasks(stage.project_tasks) }
-    onChanged()
-  }
-
-  async function add(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!title.trim()) return
-    setBusy(true)
-    const result = await send(`/api/admin/stages/${stage.id}/tasks`, 'POST', { title, assignee_id: assignee || null })
-    setBusy(false)
-    if (result.error) { setError(result.error); return }
-    setTasks((list) => [...list, result.data.task as ProjectTask])
-    setTitle('')
-    setError('')
-    onChanged()
-  }
-
-  return (
-    <div className="pe-tasks">
-      <button type="button" className="pe-tasks-toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-        Задачі <strong>{done}/{tasks.length}</strong>
-        <span className="pe-tasks-bar"><i style={{ width: tasks.length ? `${(done / tasks.length) * 100}%` : 0 }} /></span>
-      </button>
-      {open && (
-        <>
-          {error && <p className="pe-error" role="alert">{error}</p>}
-          <ul>
-            {tasks.map((task) => (
-              <li key={task.id} className={task.done ? 'is-done' : ''}>
-                <label className="pe-task-check">
-                  <input type="checkbox" checked={task.done} onChange={(event) => change(task, { done: event.target.checked })} />
-                  <span>{task.title}</span>
-                </label>
-                <select aria-label={`Виконавець задачі ${task.title}`} value={task.assignee_id ?? ''} onChange={(event) => change(task, { assignee_id: event.target.value || null })}>
-                  <option value="">Виконавець</option>
-                  {team.map((member) => <option key={member.id} value={member.id}>{member.full_name}{member.role ? ` · ${member.role}` : ''}</option>)}
-                </select>
-                <button type="button" className="pe-icon-btn is-danger" onClick={() => remove(task)} aria-label={`Видалити задачу ${task.title}`}><Trash2 /></button>
-              </li>
-            ))}
-          </ul>
-          <form className="pe-task-add" onSubmit={add}>
-            <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} placeholder="Нова задача" aria-label="Нова задача" />
-            <select value={assignee} onChange={(event) => setAssignee(event.target.value)} aria-label="Виконавець нової задачі">
-              <option value="">Виконавець</option>
-              {team.map((member) => <option key={member.id} value={member.id}>{member.full_name}</option>)}
-            </select>
-            <button type="submit" className="pe-btn pe-btn-ghost" disabled={busy || !title.trim()}><Plus /> Додати</button>
-          </form>
-        </>
-      )}
-    </div>
-  )
-}
 
 const shortDate = (value: string) => new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'short' }).format(new Date(value))
 function stageDates(stage: ProjectStage) {

@@ -17,6 +17,7 @@ import { ClientsSection } from './clients-section'
 import { TrashSection } from './trash-section'
 import { ProjectBrowser } from './project-browser'
 import { AdminOverview } from './admin-overview'
+import { ProjectPayments } from './payments-section'
 import { ProjectConstruction } from './construction-section'
 import { NotificationsSection } from './notifications-section'
 import type { ConstructionStep, StaffNotification } from '@/lib/construction-shared'
@@ -263,7 +264,9 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
                 ? <StageEditor project={project} team={team ?? []} currentUserId={profile.id} />
                 : tab === 'construction'
                   ? <ProjectConstruction key={project.id} project={project} steps={construction.filter((step) => step.project_id === project.id)} />
-                  : <ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId={profile.id} isStaff />}
+                  : tab === 'payments'
+                    ? <ProjectPayments key={project.id} project={project} />
+                    : <ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId={profile.id} isStaff />}
           </>
         )}
 
