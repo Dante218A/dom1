@@ -9,9 +9,25 @@ import {
   type SupabaseSession,
 } from '@/lib/auth-session'
 
+const PKCE_COOKIE = 'dom1_pkce_verifier'
+
 // Keeps visitors signed in: when the one-hour access token is missing or
 // about to expire, swaps the long-lived refresh token for a new pair.
 export async function proxy(request: NextRequest) {
+  // Google sign-in: when Supabase sends the visitor back to the home page (or any
+  // other page) with the one-time code instead of to /auth/callback, finish the
+  // sign-in there. Only when this browser started a Google sign-in itself.
+  const { searchParams, pathname } = request.nextUrl
+  if (!pathname.startsWith('/auth/') && request.cookies.has(PKCE_COOKIE)
+    && (searchParams.has('code') || searchParams.has('error_description'))) {
+    const callback = new URL('/auth/callback', request.url)
+    for (const key of ['code', 'error', 'error_code', 'error_description']) {
+      const value = searchParams.get(key)
+      if (value) callback.searchParams.set(key, value)
+    }
+    return NextResponse.redirect(callback)
+  }
+
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value
   if (!refreshToken) return NextResponse.next()
   if (secondsUntilExpiry(request.cookies.get(ACCESS_COOKIE)?.value) > 120) return NextResponse.next()
