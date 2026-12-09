@@ -29,13 +29,15 @@ function FileIcon({ type }: { type: string | null }) {
   return type?.startsWith('image/') ? <ImageIcon /> : <FileText />
 }
 
-export function ProjectDetail({ project, tab, onTab, currentUserId, isStaff = false }: {
+export function ProjectDetail({ project: fullProject, tab, onTab, currentUserId, isStaff = false }: {
   project: Project
   tab: ProjectTab
   onTab: (tab: ProjectTab) => void
   currentUserId: string
   isStaff?: boolean
 }) {
+  // Construction-step payments are the studio's internal accounting: never shown here.
+  const project = { ...fullProject, project_payments: fullProject.project_payments.filter((payment) => !payment.construction_step_id) }
   const stageTitle = (id: string | null) => project.project_stages.find((stage) => stage.id === id)?.title ?? null
   const summary = projectSummary(project)
   const stages = project.project_stages

@@ -4044,3 +4044,39 @@ button.cl-row:hover .cl-go { color: var(--accent); transform: translateX(3px); }
 .pay-add { grid-column: 3; justify-self: end; }
 .pay-date { white-space: nowrap; }
 @media (max-width: 860px) { .pay-form { grid-template-columns: 1fr 1fr; } .pay-add { grid-column: 1 / -1; justify-self: stretch; } }
+
+/* Payments: sub-sections and the per-step construction table */
+.pay-board, .cabinet-build-payments { --cs-done: #5f7f5a; --cs-active: #b8862f; --cs-ready: #3f6f8f; }
+:root[data-theme='dark'] .pay-board, :root[data-theme='dark'] .cabinet-build-payments,
+:root[data-theme='newyear'] .pay-board, :root[data-theme='newyear'] .cabinet-build-payments { --cs-done: #8fb486; --cs-active: #e0b25c; --cs-ready: #7fb0d2; }
+.pay-views { display: inline-flex; gap: 4px; justify-self: start; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--background); }
+.pay-views button { padding: 7px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 13px; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.pay-views button:hover:not(.is-active) { color: var(--foreground); }
+.pay-views button.is-active { background: var(--foreground); color: var(--background); }
+.pay-form.is-build { grid-template-columns: minmax(180px, 1.2fr) 150px 150px minmax(0, 1fr); }
+.pay-form.is-build .pay-field-receipt { grid-column: 1 / 3; }
+.pay-form.is-build .pay-add { grid-column: 3 / 5; }
+.pay-field select { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; font-size: 14px; }
+.pay-step { color: var(--muted-foreground); }
+.pay-empty-note { margin: 0; padding: 18px; border: 1px dashed var(--border); border-radius: 16px; color: var(--muted-foreground); font-size: 13px; }
+.bp { display: grid; gap: 14px; }
+.bp .pay-tiles small { color: var(--muted-foreground); font-size: 13px; font-weight: 400; }
+.bp-row.has-payments { cursor: pointer; }
+.bp-row.is-open td { background: color-mix(in srgb, var(--foreground) 4%, transparent); }
+.bp-title button { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; text-align: left; }
+.bp-title button svg { width: 14px; height: 14px; color: var(--muted-foreground); transition: transform .2s ease; }
+.bp-row.is-open .bp-title button svg { transform: rotate(180deg); }
+.bp-share-head { width: 150px; }
+.bp-share { display: flex; align-items: center; gap: 8px; }
+.bp-share small { min-width: 32px; color: var(--muted-foreground); font-size: 11px; font-variant-numeric: tabular-nums; }
+.bp-bar { flex: 1; height: 6px; border-radius: 4px; background: color-mix(in srgb, var(--foreground) 8%, transparent); overflow: hidden; }
+.bp-bar i { display: block; height: 100%; border-radius: 4px; background: var(--cs-done); transition: width .3s ease; }
+.bp-sub td { background: var(--background); font-size: 12px; }
+.bp-sub-tools { text-align: right; }
+.bp-table .cs-pill { white-space: nowrap; }
+.cabinet-build-payments { margin-top: 16px; }
+@media (max-width: 860px) { .pay-form.is-build { grid-template-columns: 1fr 1fr; } .pay-form.is-build .pay-field-step { grid-column: 1 / -1; } .pay-form.is-build .pay-add { grid-column: 1 / -1; } }
+.pay-form.is-build { grid-template-columns: minmax(180px, 1fr) 150px 150px; }
+.pay-form.is-build .pay-field-comment { grid-column: 1 / -1; }
+.pay-form.is-build .pay-field-receipt { grid-column: 1 / 3; }
+.pay-form.is-build .pay-add { grid-column: 3; }

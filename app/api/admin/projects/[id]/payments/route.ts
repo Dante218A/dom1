@@ -34,6 +34,14 @@ export async function POST(request: Request, { params }: Context) {
     paid_at: `${day}T12:00:00Z`,
     created_by: state.profile.id,
   }
+  if (body.stepId) {
+    const stepId = typeof body.stepId === 'string' ? body.stepId : ''
+    if (!UUID_PATTERN.test(stepId)) return fail('Некоректний етап будівництва.', 400)
+    const step = await rest(`construction_steps?id=eq.${stepId}&project_id=eq.${id}&select=id`, 'GET')
+    if (!step.ok) return restError(step)
+    if (step.rows.length === 0) return fail('Цей етап не належить до проєкту.', 400)
+    row.construction_step_id = stepId
+  }
   if (body.receiptPath) {
     const path = typeof body.receiptPath === 'string' ? body.receiptPath : ''
     const prefix = `${id}/general/`

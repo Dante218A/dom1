@@ -63,6 +63,7 @@ export interface ProjectPayment {
   created_at: string
   receipt_path?: string | null
   receipt_name?: string | null
+  construction_step_id?: string | null
   /** Short-lived link to the receipt file. */
   receipt_url?: string
 }
@@ -119,7 +120,7 @@ const SELECT = [
   'project_stages(id,title,description,status,position,start_date,due_date,started_on,finished_on,progress,responsible_id,responsible:team_members(full_name,role,phone),project_tasks(id,title,position,done,assignee_id,assignee:team_members(full_name,role)))',
   'project_files(id,file_name,file_type,file_size,category,created_at,stage_id,photo_phase,external_url,caption,storage_path,uploaded_by,uploader:client_profiles(full_name,role))',
   'project_comments(id,stage_id,author_id,body,created_at,client_profiles(full_name,role))',
-  'project_payments(id,description,amount,currency,status,paid_at,created_at,receipt_path,receipt_name)',
+  'project_payments(id,description,amount,currency,status,paid_at,created_at,receipt_path,receipt_name,construction_step_id)',
   'project_members(user_id,member_role,client_profiles(full_name))',
   'construction_steps(id,project_id,position,title,start_date,end_date)',
 ].join(',')
