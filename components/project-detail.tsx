@@ -2,8 +2,10 @@
 
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowDownToLine, CalendarDays, Check, CheckCircle2, CreditCard, FileText, Image as ImageIcon, Send } from 'lucide-react'
-import type { Project } from '@/lib/client-projects'
+import { LockKeyhole, ArrowDownToLine, CalendarDays, Check, CheckCircle2, ChevronDown, CreditCard, FileText, HardHat, Image as ImageIcon, Phone, Send } from 'lucide-react'
+import type { Project, ProjectFile, ProjectStage } from '@/lib/client-projects'
+import { StageMaterials } from '@/components/stage-materials'
+import { photoPhaseLabel } from '@/lib/project-files'
 import {
   formatDate, formatDateTime, formatDay, formatMoney, formatShort, formatSize, initials,
   paymentStatusLabel, projectStatusLabel, projectSummary, stageStatusLabel,
@@ -11,7 +13,7 @@ import {
 
 export type ProjectTab = 'overview' | 'stages' | 'files' | 'messages' | 'payments'
 
-const stageMark = (status: string) => (status === 'completed' ? 'is-done' : status === 'in_progress' || status === 'review' ? 'is-current' : '')
+const stageMark = (status: string) => (status === 'completed' ? 'is-done' : status === 'upcoming' ? '' : 'is-current')
 
 function SectionTitle({ number, kicker, title, status }: { number: string; kicker: string; title: string; status?: string }) {
   return (
@@ -26,14 +28,30 @@ function FileIcon({ type }: { type: string | null }) {
   return type?.startsWith('image/') ? <ImageIcon /> : <FileText />
 }
 
-export function ProjectDetail({ project, tab, onTab, currentUserId }: {
+export function ProjectDetail({ project, tab, onTab, currentUserId, isStaff = false }: {
   project: Project
   tab: ProjectTab
   onTab: (tab: ProjectTab) => void
   currentUserId: string
+  isStaff?: boolean
 }) {
+  const stageTitle = (id: string | null) => project.project_stages.find((stage) => stage.id === id)?.title ?? null
   const summary = projectSummary(project)
   const stages = project.project_stages
+  // A project the client started opens fully once the studio confirms it.
+  const pending = !project.confirmed_at && !isStaff
+
+  if (pending && (tab === 'files' || tab === 'messages' || tab === 'payments')) {
+    return (
+      <section className="cabinet-panel cp-locked">
+        <LockKeyhole />
+        <div>
+          <h3>Відкриється після підтвердження</h3>
+          <p>Студія ще переглядає ваш запит. Щойно проєкт буде підтверджено, тут з’являться документи й візуалізації, коментарі та платежі.</p>
+        </div>
+      </section>
+    )
+  }
 
   if (tab === 'overview') {
     return (
@@ -67,6 +85,12 @@ export function ProjectDetail({ project, tab, onTab, currentUserId }: {
             </div>
           </section>
         </div>
+        {project.wishes && (
+          <section className="cabinet-panel cp-wishes">
+            <div className="cabinet-panel-heading"><h3>Побажання клієнта</h3></div>
+            <p>{project.wishes}</p>
+          </section>
+        )}
         {summary.next?.due_date && (
           <section className="cabinet-panel cabinet-next-step">
             <CalendarDays />
@@ -84,19 +108,7 @@ export function ProjectDetail({ project, tab, onTab, currentUserId }: {
         <SectionTitle number="02" kicker="PROCESS" title="Етапи проєкту" />
         <section className="cabinet-panel cabinet-stage-list">
           {stages.length === 0 && <p className="cabinet-muted">Студія ще не додала етапи.</p>}
-          {stages.map((stage, i) => {
-            const marker = stage.status === 'completed' ? 'done' : stage.status === 'upcoming' ? 'upcoming' : 'current'
-            return (
-              <article key={`${stage.position}-${stage.title}`}>
-                <span className={`cabinet-stage-marker ${marker}`}>{stage.status === 'completed' ? <Check /> : i + 1}</span>
-                <div>
-                  <div className="cabinet-stage-heading"><h3>{stage.title}</h3><small>{stage.due_date ? formatDate(stage.due_date) : stageStatusLabel[stage.status]}</small></div>
-                  {stage.description && <p>{stage.description}</p>}
-                  {marker === 'current' && <span className="cabinet-stage-current">{stage.status === 'review' ? 'На погодженні' : 'Поточний етап'}</span>}
-                </div>
-              </article>
-            )
-          })}
+          {stages.map((stage, i) => <StageCard key={stage.id} stage={stage} number={i + 1} project={project} currentUserId={currentUserId} isStaff={isStaff} />)}
         </section>
       </>
     )
@@ -107,13 +119,15 @@ export function ProjectDetail({ project, tab, onTab, currentUserId }: {
       <>
         <SectionTitle number="03" kicker="PROJECT LIBRARY" title="Документи й візуалізації" />
         <section className="cabinet-panel cabinet-documents">
-          <p className="cabinet-muted">Файли, якими студія поділилася в цьому проєкті.</p>
-          {project.project_files.length === 0 && <p className="cabinet-muted">Файлів поки немає.</p>}
-          {project.project_files.map((file) => (
+          <p className="cabinet-muted">Усі фото й документи проєкту. Додавати нові можна у вкладці «Етапи» — у потрібному етапі.</p>
+          {project.project_files.filter((file) => file.category !== 'video').length === 0 && <p className="cabinet-muted">Файлів поки немає.</p>}
+          {project.project_files.filter((file) => file.category !== 'video').map((file) => (
             <article key={file.id}>
-              <span className="cabinet-file-icon"><FileIcon type={file.file_type} /></span>
-              <div><strong>{file.file_name}</strong><small>{[formatSize(file.file_size), formatDay(file.created_at)].filter(Boolean).join(' · ')}</small></div>
-              <button disabled aria-label="Завантаження буде доступне згодом"><ArrowDownToLine /></button>
+              <span className="cabinet-file-icon">{file.category === 'photo' && file.url ? <img src={file.url} alt="" loading="lazy" /> : <FileIcon type={file.file_type} />}</span>
+              <div><strong>{file.file_name}</strong><small>{fileMeta(file, stageTitle(file.stage_id))}</small></div>
+              {file.download_url
+                ? <a href={file.download_url} aria-label={`Завантажити ${file.file_name}`}><ArrowDownToLine /></a>
+                : <button disabled aria-label="Файл недоступний"><ArrowDownToLine /></button>}
             </article>
           ))}
         </section>
@@ -134,7 +148,7 @@ export function ProjectDetail({ project, tab, onTab, currentUserId }: {
             return (
               <div className={`cabinet-chat-message${fromStudio ? '' : ' is-client'}`} key={comment.id}>
                 <span className="cabinet-chat-avatar">{fromStudio ? 'HW' : initials(comment.client_profiles?.full_name || name)}</span>
-                <div><div><strong>{name}</strong><small>{formatDateTime(comment.created_at)}</small></div><p>{comment.body}</p></div>
+                <div><div><strong>{name}</strong><small>{formatDateTime(comment.created_at)}</small>{stageTitle(comment.stage_id) && <em className="cabinet-chat-stage">{stageTitle(comment.stage_id)}</em>}</div><p>{comment.body}</p></div>
               </div>
             )
           })}
@@ -207,4 +221,72 @@ function CommentBox({ projectId }: { projectId: string }) {
       {error && <p className="auth-error" role="alert">{error}</p>}
     </form>
   )
+}
+
+function StageCard({ stage, number, project, currentUserId, isStaff }: { stage: ProjectStage; number: number; project: Project; currentUserId: string; isStaff: boolean }) {
+  const [open, setOpen] = useState(stage.status !== 'upcoming' && stage.status !== 'completed')
+  const marker = stage.status === 'completed' ? 'done' : stage.status === 'upcoming' ? 'upcoming' : 'current'
+  const progress = stage.status === 'completed' ? 100 : stage.progress
+  const tasks = stage.project_tasks ?? []
+  const done = tasks.filter((task) => task.done).length
+  return (
+    <article className={`cabinet-stage is-${stage.status}`}>
+      <span className={`cabinet-stage-marker ${marker}`}>{stage.status === 'completed' ? <Check /> : number}</span>
+      <div>
+        <div className="cabinet-stage-heading">
+          <h3>{stage.title}</h3>
+          <span className={`cabinet-stage-chip is-${stage.status}`}>{stageStatusLabel[stage.status]}</span>
+        </div>
+        {(stage.start_date || stage.due_date) && (
+          <p className="cabinet-stage-dates">
+            <CalendarDays />
+            {stage.start_date && <span>Початок <strong>{formatDay(stage.start_date)}</strong></span>}
+            {stage.due_date && <span>{stage.status === 'completed' ? 'Завершено' : 'Планове завершення'} <strong>{formatDate(stage.due_date)}</strong></span>}
+          </p>
+        )}
+        <div className="cabinet-stage-progress" aria-label={`Виконано ${progress}%`}>
+          <span><i style={{ width: `${progress}%` }} /></span>
+          <strong>{progress}%</strong>
+        </div>
+        {stage.description && <p>{stage.description}</p>}
+        {stage.status === 'needs_changes' && <p className="cabinet-stage-note">Студія вносить правки за вашими коментарями.</p>}
+        {stage.status === 'review' && <p className="cabinet-stage-note">Етап чекає вашого погодження. Залиште коментар, якщо потрібні зміни.</p>}
+        {stage.responsible && (
+          <div className="cabinet-stage-person">
+            <HardHat />
+            <span>Відповідальний: <strong>{stage.responsible.full_name}</strong>{stage.responsible.role ? ` · ${stage.responsible.role}` : ''}</span>
+            {stage.responsible.phone && <a href={`tel:${stage.responsible.phone.replace(/[^\d+]/g, '')}`}><Phone /> {stage.responsible.phone}</a>}
+          </div>
+        )}
+        {tasks.length > 0 && (
+          <div className="cabinet-stage-tasks">
+            <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+              Задачі етапу <strong>{done} з {tasks.length}</strong> <ChevronDown />
+            </button>
+            {open && (
+              <ul>
+                {tasks.map((task) => (
+                  <li key={task.id} className={task.done ? 'is-done' : ''}>
+                    <span className="cabinet-task-mark">{task.done && <Check />}</span>
+                    <span>{task.title}</span>
+                    {task.assignee && <small>{task.assignee.full_name}</small>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {(project.confirmed_at || isStaff) && <StageMaterials project={project} stage={stage} currentUserId={currentUserId} isStaff={isStaff} />}
+      </div>
+    </article>
+  )
+}
+
+function fileMeta(file: ProjectFile, stage: string | null) {
+  return [
+    file.category === 'photo' && file.photo_phase ? `Фото · ${photoPhaseLabel[file.photo_phase]}` : null,
+    stage ? `Етап «${stage}»` : null,
+    formatSize(file.file_size),
+    formatDay(file.created_at),
+  ].filter(Boolean).join(' · ')
 }

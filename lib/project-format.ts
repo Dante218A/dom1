@@ -8,10 +8,11 @@ export const projectStatusLabel: Record<ProjectStatus, string> = {
   paused: 'Призупинено',
 }
 export const stageStatusLabel: Record<StageStatus, string> = {
-  upcoming: 'Попереду',
-  in_progress: 'У роботі',
+  upcoming: 'Очікує початку',
+  in_progress: 'В роботі',
   review: 'На погодженні',
-  completed: 'Виконано',
+  needs_changes: 'Потребує коригування',
+  completed: 'Завершено',
 }
 export const paymentStatusLabel = { pending: 'Очікує оплати', paid: 'Сплачено', cancelled: 'Скасовано' } as const
 
@@ -33,14 +34,15 @@ export function initials(name: string) {
 
 export function projectSummary(project: Project) {
   const stages = project.project_stages
-  const currentIndex = stages.findIndex((s) => s.status === 'in_progress' || s.status === 'review')
+  const currentIndex = stages.findIndex((s) => s.status === 'in_progress' || s.status === 'review' || s.status === 'needs_changes')
   const current = currentIndex >= 0 ? stages[currentIndex] : stages.find((s) => s.status === 'upcoming') ?? null
   const next = stages.find((s) => s.status !== 'completed' && s.due_date) ?? null
   const paid = project.project_payments.filter((p) => p.status === 'paid').reduce((sum, p) => sum + Number(p.amount), 0)
   const total = project.total_amount != null
     ? Number(project.total_amount)
     : project.project_payments.filter((p) => p.status !== 'cancelled').reduce((sum, p) => sum + Number(p.amount), 0)
-  const clients = project.project_members.filter((m) => m.member_role === 'client').map((m) => m.client_profiles?.full_name || 'Без імені')
+  const members = project.project_members.filter((m) => m.member_role === 'client').map((m) => m.client_profiles?.full_name || 'Без імені')
+  const clients = members.length ? members : project.contact?.full_name ? [project.contact.full_name] : []
   return {
     current,
     currentNumber: current ? stages.indexOf(current) + 1 : stages.length,

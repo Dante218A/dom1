@@ -2,19 +2,27 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   ArrowLeft, ArrowUpRight, BarChart3, CheckCircle2, ChevronRight, FolderKanban, FolderOpen,
-  Inbox, LayoutDashboard, LogIn, Mail, MessageCircle, Pencil, Phone, Plus, Users, Wallet,
+  HardHat, Inbox, Layers, LayoutDashboard, LogIn, Mail, MessageCircle, Pencil, Phone, Plus, Building2, CalendarPlus, Eye, Hourglass, Trash2, UserRound, Users, Wallet,
 } from 'lucide-react'
 import { ProjectDetail, type ProjectTab } from '@/components/project-detail'
 import type { AuthenticatedProfile } from '@/lib/supabase-auth'
 import type { ClientOption, Project } from '@/lib/client-projects'
-import { ProjectFormDialog, StageEditor } from './project-editor'
+import { NewProjectPicker, ProjectFormDialog, StageEditor } from './project-editor'
+import { TemplatesSection } from './template-editor'
+import { TeamSection } from './team-section'
+import { ClientsSection } from './clients-section'
+import { TrashSection } from './trash-section'
+import { ProjectBrowser } from './project-browser'
+import { AdminOverview } from './admin-overview'
+import type { ProjectTemplate, TeamMember } from '@/lib/admin-templates'
 import type { LoginStat, VisitStats } from '@/lib/admin-stats'
 import type { ContactRequest } from '@/lib/contact-requests'
 import { formatDay, formatMoney, initials, projectMeta, projectStatusLabel, projectSummary } from '@/lib/project-format'
 
-type Section = 'overview' | 'requests' | 'projects' | 'visits' | 'logins'
+type Section = 'overview' | 'requests' | 'projects' | 'objects' | 'clients' | 'templates' | 'team' | 'visits' | 'logins' | 'trash'
 
 const providerLabels = { password: 'Пароль', google: 'Google', invite: 'Запрошення' } as const
 const formatNumber = (value: number) => new Intl.NumberFormat('uk-UA').format(value)
@@ -24,9 +32,14 @@ const formatDateTime = (value: string) =>
 const sections: { id: Section; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Огляд', icon: LayoutDashboard },
   { id: 'requests', label: 'Заявки', icon: Inbox },
-  { id: 'projects', label: 'Проєкти', icon: FolderKanban },
+  { id: 'projects', label: 'Проєкти клієнтів', icon: FolderKanban },
+  { id: 'objects', label: 'База об’єктів', icon: Building2 },
+  { id: 'clients', label: 'Клієнти', icon: UserRound },
+  { id: 'templates', label: 'Шаблони проєктів', icon: Layers },
+  { id: 'team', label: 'Команда', icon: HardHat },
   { id: 'visits', label: 'Відвідування сайту', icon: BarChart3 },
   { id: 'logins', label: 'Входи клієнтів', icon: LogIn },
+  { id: 'trash', label: 'Видалені', icon: Trash2 },
 ]
 const projectTabs: { id: ProjectTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Огляд проєкту', icon: LayoutDashboard },
@@ -36,25 +49,71 @@ const projectTabs: { id: ProjectTab; label: string; icon: typeof LayoutDashboard
   { id: 'payments', label: 'Платежі', icon: Wallet },
 ]
 
-export function AdminWorkspace({ profile, visits, logins, projects, requests: initialRequests, clients }: {
+export function AdminWorkspace({ profile, visits, logins, projects: allProjects, requests: initialRequests, clients, templates, team }: {
   profile: AuthenticatedProfile
   clients: ClientOption[]
+  templates: ProjectTemplate[] | null
+  team: TeamMember[] | null
   requests: ContactRequest[] | null
   visits: VisitStats | null
   logins: LoginStat[] | null
   projects: Project[] | null
 }) {
+  // Trashed projects only show up in the "Видалені" section.
+  const projects = allProjects?.filter((p) => !p.deleted_at) ?? null
+  const trashed = allProjects?.filter((p) => p.deleted_at) ?? []
+  const router = useRouter()
+  const [clientView, setClientView] = useState<string | null>(null)
+  const [asClient, setAsClient] = useState(false)
+  const [projectFilter, setProjectFilter] = useState<'active' | 'done' | 'all'>('active')
+  const [pickedClient, setPickedClient] = useState<string | undefined>(undefined)
   const [section, setSection] = useState<Section>('overview')
   const [projectId, setProjectId] = useState<string | null>(null)
   const [tab, setTab] = useState<ProjectTab>('overview')
   const project = projects?.find((p) => p.id === projectId) ?? null
   const [requests, setRequests] = useState(initialRequests)
   const [dialog, setDialog] = useState<'new' | 'edit' | null>(null)
+  const [picker, setPicker] = useState(false)
+  const [pickedTemplate, setPickedTemplate] = useState<string | null | undefined>(undefined)
   const newRequests = requests?.filter((r) => r.status === 'new').length ?? 0
 
   const openProject = (id: string) => { setSection('projects'); setProjectId(id); setTab('overview') }
-  const openSection = (id: Section) => { setSection(id); setProjectId(null) }
+  async function confirmProject(target: Project, confirmed: boolean) {
+    try {
+      const response = await fetch(`/api/admin/projects/${target.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmed }) })
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({})) as { error?: string }
+        window.alert(data.error ?? 'Не вдалося підтвердити проєкт.')
+        return
+      }
+    } catch {
+      window.alert('Немає зʼєднання. Спробуйте ще раз.')
+      return
+    }
+    router.refresh()
+  }
 
+  async function trashProject(target: Project) {
+    if (!window.confirm(`Перемістити «${target.title}» у «Видалені»?
+
+Клієнт перестане бачити проєкт, але всі дані збережуться — його можна відновити в розділі «Видалені». Сам клієнт не видаляється.`)) return
+    try {
+      const response = await fetch(`/api/admin/projects/${target.id}`, { method: 'DELETE' })
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({})) as { error?: string }
+        window.alert(data.error ?? 'Не вдалося видалити проєкт.')
+        return
+      }
+    } catch {
+      window.alert('Немає зʼєднання. Спробуйте ще раз.')
+      return
+    }
+    if (projectId === target.id) setProjectId(null)
+    router.refresh()
+  }
+  const openSection = (id: Section) => { setSection(id); setProjectId(null); setClientView(null) }
+
+  const pendingProjects = projects?.filter((p) => !p.confirmed_at) ?? []
   const activeProjects = projects?.filter((p) => p.status !== 'completed').length ?? 0
   const clientCount = new Set(projects?.flatMap((p) => p.project_members.filter((m) => m.member_role === 'client').map((m) => m.user_id)) ?? []).size
 
@@ -70,8 +129,13 @@ export function AdminWorkspace({ profile, visits, logins, projects, requests: in
             <div key={id}>
               <button className={section === id && !(id === 'projects' && project) ? 'is-active' : ''} onClick={() => openSection(id)}>
                 <Icon /><span>{label}</span>
-                {id === 'projects' && projects && projects.length > 0 && <i>{projects.length}</i>}
+                {id === 'projects' && projects && projects.length > 0 && <i className={pendingProjects.length ? 'is-alert' : ''} title={pendingProjects.length ? `Чекають підтвердження: ${pendingProjects.length}` : undefined}>{pendingProjects.length || projects.length}</i>}
                 {id === 'requests' && newRequests > 0 && <i>{newRequests}</i>}
+                {id === 'clients' && clients.length > 0 && (() => {
+                  const fresh = clients.filter((c) => c.kind === 'account' && !c.confirmed_at).length
+                  return <i className={fresh ? 'is-alert' : ''} title={fresh ? `Нових, не підтверджених: ${fresh}` : undefined}>{fresh || clients.length}</i>
+                })()}
+                {id === 'trash' && trashed.length > 0 && <i>{trashed.length}</i>}
               </button>
               {id === 'projects' && section === 'projects' && projects && projects.length > 0 && (
                 <div className="admin-subnav">
@@ -97,32 +161,23 @@ export function AdminWorkspace({ profile, visits, logins, projects, requests: in
           ))}
         </nav>
         <div className="cabinet-help is-persistent">
-          <span>Перегляд як клієнт</span>
-          <Link href="/cabinet">Мій кабінет <ArrowUpRight /></Link>
+          <span>Як бачить клієнт — перемикач у кожному проєкті</span>
           <Link href="/">Сайт студії <ArrowUpRight /></Link>
         </div>
       </aside>
 
       <div className="cabinet-content">
         {section === 'overview' && (
-          <>
-            <div className="cabinet-section-title"><div><span>01 / DASHBOARD</span><h2>Огляд</h2></div></div>
-            <div className="cabinet-stat-grid admin-stat-four">
-              <article><span>АКТИВНІ ПРОЄКТИ</span><strong>{formatNumber(activeProjects)}</strong><small>з {formatNumber(projects?.length ?? 0)} усього</small></article>
-              <article><span>КЛІЄНТИ В ПРОЄКТАХ</span><strong>{formatNumber(clientCount)}</strong><small>призначені до проєктів</small></article>
-              <article><span>ВІДВІДУВАЧІ СЬОГОДНІ</span><strong>{visits ? formatNumber(visits.today.visitors) : '—'}</strong><small>{visits ? `${formatNumber(visits.today.views)} переглядів` : 'лічильник не підключено'}</small></article>
-              <article><span>ВХОДІВ У КАБІНЕТ</span><strong>{logins ? formatNumber(logins.reduce((s, l) => s + Number(l.logins), 0)) : '—'}</strong><small>{logins ? `${formatNumber(logins.length)} користувачів` : 'журнал не підключено'}</small></article>
-            </div>
-            {newRequests > 0 && (
-              <section className="cabinet-panel admin-requests-alert">
-                <div className="cabinet-panel-heading"><h3>Нові заявки: {formatNumber(newRequests)}</h3><button onClick={() => openSection('requests')}>Переглянути <ChevronRight /></button></div>
-              </section>
-            )}
-            <section className="cabinet-panel">
-              <div className="cabinet-panel-heading"><h3>Проєкти</h3><button onClick={() => openSection('projects')}>Усі проєкти <ChevronRight /></button></div>
-              <ProjectList projects={projects} onOpen={openProject} compact />
-            </section>
-          </>
+          <AdminOverview
+            name={profile.fullName}
+            projects={projects ?? []}
+            requests={requests}
+            clients={clients}
+            visits={visits}
+            onOpenProject={openProject}
+            onSection={openSection}
+            onNewProject={() => { setPickedClient(undefined); setPicker(true) }}
+          />
         )}
 
         {section === 'requests' && (
@@ -135,10 +190,29 @@ export function AdminWorkspace({ profile, visits, logins, projects, requests: in
         {section === 'projects' && !project && (
           <>
             <div className="cabinet-section-title">
-              <div><span>03 / PROJECTS</span><h2>Проєкти</h2></div>
-              <button type="button" className="pe-btn pe-btn-solid pe-new" onClick={() => setDialog('new')}><Plus /> Новий проєкт</button>
+              <div><span>03 / PROJECTS</span><h2>Проєкти клієнтів</h2></div>
+              <button type="button" className="pe-btn pe-btn-solid pe-new" onClick={() => { setPickedClient(undefined); setPicker(true) }}><Plus /> Новий проєкт</button>
             </div>
-            <ProjectList projects={projects} onOpen={openProject} />
+            {projects && projects.length > 0 && (
+              <div className="pl-filter" role="tablist" aria-label="Показати проєкти">
+                {([
+                  ['active', 'В процесі', projects.filter((p) => p.status !== 'completed').length],
+                  ['done', 'Готові', projects.filter((p) => p.status === 'completed').length],
+                  ['all', 'Усі', projects.length],
+                ] as const).map(([id, label, count]) => (
+                  <button key={id} type="button" role="tab" aria-selected={projectFilter === id} className={projectFilter === id ? 'is-active' : ''} onClick={() => setProjectFilter(id)}>
+                    {id === 'done' ? <CheckCircle2 /> : id === 'active' ? <HardHat /> : <FolderKanban />} {label} <i>{count}</i>
+                  </button>
+                ))}
+              </div>
+            )}
+            {(() => {
+              const shown = projects?.filter((p) => projectFilter === 'all' || (projectFilter === 'done') === (p.status === 'completed')) ?? null
+              if (shown && projects && projects.length > 0 && shown.length === 0) {
+                return <p className="admin-muted">{projectFilter === 'done' ? 'Готових проєктів поки немає. Проєкт потрапляє сюди, коли йому ставлять статус «Завершено».' : 'Усі проєкти завершені.'}</p>
+              }
+              return <ProjectList projects={shown} onOpen={openProject} onDelete={trashProject} />
+            })()}
           </>
         )}
 
@@ -148,25 +222,52 @@ export function AdminWorkspace({ profile, visits, logins, projects, requests: in
             <div className="admin-project-head">
               <span className="pe-head-row">
                 <strong>{project.title}</strong>
-                <button type="button" className="pe-btn pe-btn-ghost" onClick={() => setDialog('edit')}><Pencil /> Редагувати</button>
+                <span className="pe-head-actions">
+                  {!project.confirmed_at && <button type="button" className="pe-btn pe-btn-solid" onClick={() => confirmProject(project, true)}><CheckCircle2 /> Підтвердити проєкт</button>}
+                  <button type="button" className="pe-btn pe-btn-ghost" onClick={() => setDialog('edit')}><Pencil /> Редагувати</button>
+                </span>
               </span>
+              {!project.confirmed_at && (
+                <p className="admin-pending-note"><Hourglass /> Проєкт створив клієнт{project.creator?.full_name ? ` ${project.creator.full_name}` : ''}. Перегляньте етапи й побажання і підтвердіть — тоді клієнту відкриються фото, документи, коментарі та платежі.</p>
+              )}
               <small>{[`Клієнт: ${projectSummary(project).clients.join(', ') || 'не призначено'}`, projectMeta(project)].filter(Boolean).join(' · ')}</small>
+              {project.created_at && <small className="admin-created"><CalendarPlus /> Створено {formatDateTime(project.created_at)}{project.creator?.full_name ? ` · ${project.creator.full_name}` : ''}</small>}
             </div>
-            <div className="admin-tab-pills" role="tablist">
-              {projectTabs.map(({ id, label }) => (
-                <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}</button>
-              ))}
+            <div className="admin-tab-row">
+              <div className="admin-tab-pills" role="tablist">
+                {projectTabs.map(({ id, label }) => (
+                  <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}</button>
+                ))}
+              </div>
+              <button type="button" className={`admin-client-view${asClient ? ' is-on' : ''}`} aria-pressed={asClient} onClick={() => setAsClient(!asClient)}>
+                <Eye /> Як бачить клієнт
+              </button>
             </div>
-            {tab === 'stages'
-              ? <StageEditor project={project} />
-              : <ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId={profile.id} />}
+            {asClient && <p className="admin-client-view-note"><Eye /> Так проєкт виглядає в кабінеті клієнта. Редагування вимкнене — натисніть «Як бачить клієнт» ще раз, щоб повернутися.</p>}
+            {asClient
+              ? <div className="admin-as-client"><ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId="" /></div>
+              : tab === 'stages'
+                ? <StageEditor project={project} team={team ?? []} currentUserId={profile.id} />
+                : <ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId={profile.id} isStaff />}
           </>
+        )}
+
+        {picker && (
+          <NewProjectPicker
+            templates={templates ?? []}
+            onClose={() => setPicker(false)}
+            onPick={(id) => { setPicker(false); setPickedTemplate(id); setDialog('new') }}
+          />
         )}
 
         {dialog && (
           <ProjectFormDialog
             project={dialog === 'edit' && project ? project : undefined}
             clients={clients}
+            templates={templates ?? []}
+            initialTemplateId={dialog === 'new' ? pickedTemplate : undefined}
+            initialClientId={dialog === 'new' ? pickedClient : undefined}
+            allProjects={allProjects ?? []}
             onClose={() => setDialog(null)}
             onSaved={(id) => {
               setDialog(null)
@@ -175,9 +276,36 @@ export function AdminWorkspace({ profile, visits, logins, projects, requests: in
           />
         )}
 
+        {section === 'clients' && (
+          <ClientsSection
+            clients={clients}
+            projects={allProjects ?? []}
+            logins={logins}
+            selectedId={clientView}
+            onSelect={setClientView}
+            onNewProject={(id) => { setPickedClient(id); setPicker(true) }}
+            renderProjects={(list) => <ProjectList projects={list} onOpen={openProject} />}
+          />
+        )}
+        {section === 'objects' && (
+          <>
+            <div className="cabinet-section-title">
+              <div><span>OBJECTS</span><h2>База об’єктів</h2></div>
+              <button type="button" className="pe-btn pe-btn-solid pe-new" onClick={() => { setPickedClient(undefined); setPicker(true) }}><Plus /> Новий проєкт</button>
+            </div>
+            <p className="tpl-intro">Усі об’єкти студії — і в процесі, і готові. Шукайте за назвою, ЖК, вулицею чи клієнтом, фільтруйте за типом, містом і районом. Об’єкти в одному ЖК, котеджному містечку чи кооперативі збираються разом.</p>
+            {projects && projects.length > 0
+              ? <ProjectBrowser projects={projects} renderList={(list) => <ProjectList projects={list} onOpen={openProject} onDelete={trashProject} />} />
+              : <ProjectList projects={projects} onOpen={openProject} />}
+          </>
+        )}
+        {section === 'trash' && <TrashSection projects={trashed} />}
+        {section === 'templates' && <TemplatesSection templates={templates} />}
+        {section === 'team' && <TeamSection team={team} />}
+
         {section === 'visits' && (
           <>
-            <div className="cabinet-section-title"><div><span>04 / ANALYTICS</span><h2>Відвідування сайту</h2></div></div>
+            <div className="cabinet-section-title"><div><span>06 / ANALYTICS</span><h2>Відвідування сайту</h2></div></div>
             {visits ? (
               <>
                 <div className="cabinet-stat-grid admin-stat-four">
@@ -204,7 +332,7 @@ export function AdminWorkspace({ profile, visits, logins, projects, requests: in
 
         {section === 'logins' && (
           <>
-            <div className="cabinet-section-title"><div><span>05 / ACCOUNTS</span><h2>Входи клієнтів</h2></div><span className="cabinet-status"><Users size={13} /> {logins?.length ?? 0}</span></div>
+            <div className="cabinet-section-title"><div><span>07 / ACCOUNTS</span><h2>Входи клієнтів</h2></div><span className="cabinet-status"><Users size={13} /> {logins?.length ?? 0}</span></div>
             {logins ? (
               <div className="admin-table-wrap">
                 <table className="admin-table">
@@ -231,7 +359,7 @@ export function AdminWorkspace({ profile, visits, logins, projects, requests: in
   )
 }
 
-function ProjectList({ projects, onOpen, compact = false }: { projects: Project[] | null; onOpen: (id: string) => void; compact?: boolean }) {
+function ProjectList({ projects, onOpen, onDelete, compact = false }: { projects: Project[] | null; onOpen: (id: string) => void; onDelete?: (project: Project) => void; compact?: boolean }) {
   if (projects === null) return <p className="admin-muted">Не вдалося завантажити проєкти.</p>
   if (projects.length === 0) return <p className="admin-muted">Проєктів поки немає.</p>
   return (
@@ -239,13 +367,17 @@ function ProjectList({ projects, onOpen, compact = false }: { projects: Project[
       {projects.map((project) => {
         const summary = projectSummary(project)
         return (
-          <button key={project.id} className="admin-project" onClick={() => onOpen(project.id)}>
+          <div key={project.id} className="admin-project-wrap">
+          <button className="admin-project" onClick={() => onOpen(project.id)}>
             <span className="admin-project-top">
               <span>
                 <strong>{project.title}</strong>
                 <small>{summary.clients.length ? `Клієнт: ${summary.clients.join(', ')}` : 'Клієнта не призначено'}{projectMeta(project) ? ` · ${projectMeta(project)}` : ''}</small>
               </span>
-              <span className="admin-project-status">{projectStatusLabel[project.status]}</span>
+              <span className="admin-project-badges">
+                {!project.confirmed_at && <span className="admin-project-pending">чекає підтвердження</span>}
+                <span className="admin-project-status">{projectStatusLabel[project.status]}</span>
+              </span>
             </span>
             <span className="admin-project-progress"><span style={{ width: `${project.progress}%` }} /></span>
             <span className="admin-project-meta">
@@ -253,8 +385,13 @@ function ProjectList({ projects, onOpen, compact = false }: { projects: Project[
               <span>Етап <strong>{summary.current?.title ?? '—'}</strong></span>
               {!compact && summary.total > 0 && <span>Сплачено <strong>{formatMoney(summary.paid, project.currency)}</strong> з {formatMoney(summary.total, project.currency)}</span>}
               {!compact && project.target_date && <span>Завершення <strong>{formatDay(project.target_date)}</strong></span>}
+              {!compact && project.created_at && <span className="admin-created-meta">Створено <strong>{formatDateTime(project.created_at)}</strong>{project.creator?.full_name ? ` · ${project.creator.full_name}` : ''}</span>}
             </span>
           </button>
+          {onDelete && (
+            <button type="button" className="admin-project-delete" onClick={() => onDelete(project)} aria-label={`Видалити проєкт ${project.title}`} title="У видалені"><Trash2 /></button>
+          )}
+          </div>
         )
       })}
     </div>

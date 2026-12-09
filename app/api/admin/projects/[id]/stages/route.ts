@@ -13,16 +13,18 @@ export async function POST(request: Request, { params }: Context) {
   const title = text(body.title, 160, true)
   const description = text(body.description, 1000)
   const due_date = date(body.due_date)
-  if (!title || description === undefined && body.description !== undefined || due_date === undefined && body.due_date !== undefined) {
+  const start_date = date(body.start_date)
+  if (!title || description === undefined && body.description !== undefined || due_date === undefined && body.due_date !== undefined || start_date === undefined && body.start_date !== undefined) {
     return fail('Вкажіть назву етапу.', 400)
   }
+  if (start_date && due_date && due_date < start_date) return fail('Дата завершення не може бути раніше за дату початку.', 400)
 
   const last = await rest(`project_stages?project_id=eq.${id}&select=position&order=position.desc&limit=1`, 'GET')
   if (!last.ok) return restError(last)
   const position = last.rows.length ? Number(last.rows[0].position) + 1 : 0
 
   const created = await rest('project_stages', 'POST', {
-    project_id: id, title, description: description ?? null, due_date: due_date ?? null, position, status: 'upcoming',
+    project_id: id, title, description: description ?? null, start_date: start_date ?? null, due_date: due_date ?? null, position, status: 'upcoming',
   })
   if (!created.ok) return restError(created)
   return NextResponse.json({ id: created.rows[0]?.id })

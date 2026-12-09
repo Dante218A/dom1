@@ -85,3 +85,52 @@ export function amount(value: unknown, max: number): number | null | undefined {
 export function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T | undefined {
   return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? value as T : undefined
 }
+
+// Calls a database function (POST /rest/v1/rpc/name) as the current user and returns its result.
+export async function rpc(name: string, args: Record<string, unknown>): Promise<{ ok: true; value: unknown } | { ok: false; status: number }> {
+  const env = getSupabaseEnv()
+  const token = await getAccessToken()
+  if (!env || !token) return { ok: false, status: 401 }
+  try {
+    const response = await fetch(`${env.url}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { apikey: env.key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+      cache: 'no-store',
+    })
+    if (!response.ok) return { ok: false, status: response.status === 401 ? 401 : response.status === 403 ? 403 : 400 }
+    const body = await response.text()
+    return { ok: true, value: body ? JSON.parse(body) : null }
+  } catch {
+    return { ok: false, status: 502 }
+  }
+}
+
+// Optional team member id: undefined when absent or invalid, null to clear.
+export function memberId(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined
+  if (value === null || value === '') return null
+  return typeof value === 'string' && UUID_PATTERN.test(value) ? value : undefined
+}
+
+// Calls the Storage API as the current user (RLS on storage.objects applies).
+export async function storage(path: string, method: 'POST' | 'DELETE', body?: unknown): Promise<{ ok: true; data: unknown } | { ok: false; status: number }> {
+  const env = getSupabaseEnv()
+  const token = await getAccessToken()
+  if (!env || !token) return { ok: false, status: 401 }
+  try {
+    const response = await fetch(`${env.url}/storage/v1/${path}`, {
+      method,
+      headers: { apikey: env.key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body ?? {}),
+      cache: 'no-store',
+    })
+    if (!response.ok) {
+      console.error('storage', path, response.status, await response.text().catch(() => ''))
+      return { ok: false, status: response.status === 401 ? 401 : response.status === 403 ? 403 : 400 }
+    }
+    return { ok: true, data: await response.json().catch(() => null) }
+  } catch {
+    return { ok: false, status: 502 }
+  }
+}
