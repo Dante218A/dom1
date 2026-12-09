@@ -17,6 +17,8 @@ export async function PATCH(request: Request, { params }: Context) {
     description: text(body.description, 1000),
     start_date: date(body.start_date),
     due_date: date(body.due_date),
+    started_on: date(body.started_on),
+    finished_on: date(body.finished_on),
     progress: body.progress === undefined ? undefined : Number.isInteger(body.progress) && Number(body.progress) >= 0 && Number(body.progress) <= 100 ? Number(body.progress) : undefined,
     status: body.status === undefined ? undefined : oneOf(body.status, STAGE_STATUSES),
     responsible_id: memberId(body.responsible_id),
@@ -29,6 +31,7 @@ export async function PATCH(request: Request, { params }: Context) {
   }
   if (Object.keys(fields).length === 0) return fail('Немає змін.', 400)
   if (fields.start_date && fields.due_date && String(fields.due_date) < String(fields.start_date)) return fail('Дата завершення не може бути раніше за дату початку.', 400)
+  if (fields.started_on && fields.finished_on && String(fields.finished_on) < String(fields.started_on)) return fail('Дата завершення не може бути раніше за дату початку.', 400)
 
   const updated = await rest(`project_stages?id=eq.${id}`, 'PATCH', fields)
   if (!updated.ok) return restError(updated)

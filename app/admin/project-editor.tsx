@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowDown, ArrowRight, ArrowUp, Check, HardHat, Pencil, Plus, Trash2, X, ChevronDown } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Check, HardHat, Pencil, Plus, Trash2, X, ChevronDown, Play, Undo2, RotateCcw } from 'lucide-react'
 import type { ClientOption, Project, ProjectStage, ProjectTask, StageStatus } from '@/lib/client-projects'
 import type { ProjectTemplate, TeamMember } from '@/lib/admin-templates'
 import { StageMaterials } from '@/components/stage-materials'
@@ -342,10 +342,15 @@ export function StageEditor({ project, team, currentUserId }: { project: Project
     return true
   }
 
-  function setStatus(stage: ProjectStage, status: StageStatus) {
-    if (stage.status === status) return
-    setStages((list) => list.map((s) => s.id === stage.id ? { ...s, status, progress: status === 'completed' ? 100 : s.progress } : s))
-    run(stage.id, () => send(`/api/admin/stages/${stage.id}`, 'PATCH', { status }))
+  // «Почати» / «Завершити»: the stage's real days; status follows them.
+  function mark(stage: ProjectStage, action: 'start' | 'finish' | 'undo_start' | 'undo_finish', day?: string) {
+    const fields: Partial<ProjectStage> =
+      action === 'start' ? { started_on: day, status: 'in_progress' }
+      : action === 'finish' ? { started_on: stage.started_on ?? day, finished_on: day, status: 'completed' }
+      : action === 'undo_start' ? { started_on: null, status: 'upcoming' }
+      : { finished_on: null, status: 'in_progress' }
+    setStages((list) => list.map((s) => s.id === stage.id ? { ...s, ...fields, progress: fields.status === 'completed' ? 100 : s.progress } : s))
+    run(stage.id, () => send(`/api/admin/stages/${stage.id}`, 'PATCH', fields))
   }
 
   function setProgress(stage: ProjectStage, value: number) {
@@ -444,20 +449,7 @@ export function StageEditor({ project, team, currentUserId }: { project: Project
                   </select>
                 </label>
                 <StageProgress stage={stage} disabled={busy !== null} onSave={(value) => setProgress(stage, value)} />
-                <div className="pe-status" role="group" aria-label={`Статус етапу ${stage.title}`}>
-                  {STAGE_STATUSES.map((status) => (
-                    <button
-                      type="button"
-                      key={status}
-                      className={`is-${status}${stage.status === status ? ' is-active' : ''}`}
-                      aria-pressed={stage.status === status}
-                      disabled={busy !== null}
-                      onClick={() => setStatus(stage, status)}
-                    >
-                      {stageStatusLabel[status]}
-                    </button>
-                  ))}
-                </div>
+                <StageMarks stage={stage} disabled={busy === stage.id} onMark={(action, day) => mark(stage, action, day)} />
                 <StageTasks stage={stage} team={team} onChanged={() => router.refresh()} />
                 <StageMaterials project={project} stage={stage} currentUserId={currentUserId} isStaff />
                 </div>
@@ -601,6 +593,60 @@ function stageDates(stage: ProjectStage) {
 }
 
 // Stage percent: follows the tasks when there are any, otherwise set by hand.
+const todayKyiv = () => {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${get('year')}-${get('month')}-${get('day')}`
+}
+const markDay = (value: string) => new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`))
+
+// Start and finish of a stage, side by side, each with its own date — the
+// same controls as the construction board.
+function StageMarks({ stage, disabled, onMark }: {
+  stage: ProjectStage
+  disabled: boolean
+  onMark: (action: 'start' | 'finish' | 'undo_start' | 'undo_finish', day?: string) => void
+}) {
+  const today = todayKyiv()
+  const [startDay, setStartDay] = useState(today)
+  const [endDay, setEndDay] = useState(today)
+  const started = stage.status !== 'upcoming'
+  const finished = stage.status === 'completed'
+  const startedOn = stage.started_on ?? null
+  return (
+    <div className="cs-marks pe-marks">
+      <div className={`cs-mark${started ? ' is-set' : ''}`}>
+        <span className="cs-mark-label">Початок</span>
+        {started ? (
+          <>
+            <span className="cs-mark-value"><Check /> {startedOn ? markDay(startedOn) : 'почато'}</span>
+            {!finished && <button type="button" className="cs-undo" disabled={disabled} onClick={() => onMark('undo_start')}><Undo2 /> Скасувати</button>}
+          </>
+        ) : (
+          <>
+            <input type="date" className="cs-date" value={startDay} max={today} onChange={(e) => setStartDay(e.target.value)} aria-label={`Дата початку: ${stage.title}`} />
+            <button type="button" className="pe-btn pe-btn-solid cs-go-btn" disabled={disabled} onClick={() => onMark('start', startDay)}><Play /> Почати</button>
+          </>
+        )}
+      </div>
+      <div className={`cs-mark${finished ? ' is-set' : ''}`}>
+        <span className="cs-mark-label">Завершення</span>
+        {finished ? (
+          <>
+            <span className="cs-mark-value"><Check /> {stage.finished_on ? markDay(stage.finished_on) : 'завершено'}</span>
+            <button type="button" className="cs-undo" disabled={disabled} onClick={() => onMark('undo_finish')}><RotateCcw /> Скасувати</button>
+          </>
+        ) : (
+          <>
+            <input type="date" className="cs-date" value={endDay} max={today} min={startedOn ?? (started ? undefined : startDay)} onChange={(e) => setEndDay(e.target.value)} aria-label={`Дата завершення: ${stage.title}`} />
+            <button type="button" className="pe-btn pe-btn-solid cs-finish-btn" disabled={disabled} onClick={() => onMark('finish', started ? endDay : endDay < startDay ? startDay : endDay)}><Check /> Завершити</button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function StageProgress({ stage, disabled, onSave }: { stage: ProjectStage; disabled: boolean; onSave: (value: number) => void }) {
   const [value, setValue] = useState(stage.progress)
   useEffect(() => { setValue(stage.progress) }, [stage.progress])

@@ -12,6 +12,8 @@ export interface ProjectStage {
   position: number
   start_date: string | null
   due_date: string | null
+  started_on?: string | null
+  finished_on?: string | null
   progress: number
   responsible_id: string | null
   responsible: { full_name: string; role: string | null; phone: string | null } | null
@@ -110,7 +112,7 @@ const SELECT = [
   'id,title,location,area,project_type,object_type,status,progress,total_amount,currency,start_date,target_date,deleted_at,created_at,contact_id,wishes,confirmed_at,city,district,complex_name,street,unit',
   'contact:client_contacts(full_name)',
   'creator:client_profiles!client_projects_created_by_fkey(full_name)',
-  'project_stages(id,title,description,status,position,start_date,due_date,progress,responsible_id,responsible:team_members(full_name,role,phone),project_tasks(id,title,position,done,assignee_id,assignee:team_members(full_name,role)))',
+  'project_stages(id,title,description,status,position,start_date,due_date,started_on,finished_on,progress,responsible_id,responsible:team_members(full_name,role,phone),project_tasks(id,title,position,done,assignee_id,assignee:team_members(full_name,role)))',
   'project_files(id,file_name,file_type,file_size,category,created_at,stage_id,photo_phase,external_url,caption,storage_path,uploaded_by,uploader:client_profiles(full_name,role))',
   'project_comments(id,stage_id,author_id,body,created_at,client_profiles(full_name,role))',
   'project_payments(id,description,amount,currency,status,paid_at,created_at)',

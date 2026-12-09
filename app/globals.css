@@ -3982,3 +3982,6 @@ button.cl-row:hover .cl-go { color: var(--accent); transform: translateX(3px); }
 .pe-stage-pill.is-needs_changes { background: color-mix(in srgb, #b9583f 14%, transparent); color: #b9583f; }
 .pe-stage-details { display: grid; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); animation: pe-stage-open .25s ease both; }
 @keyframes pe-stage-open { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.pe-marks { grid-column: auto; margin-top: 2px; }
+.pe-marks { --cs-done: #5f7f5a; --cs-active: #b8862f; --cs-ready: #3f6f8f; }
+:root[data-theme='dark'] .pe-marks, :root[data-theme='newyear'] .pe-marks { --cs-done: #8fb486; --cs-active: #e0b25c; --cs-ready: #7fb0d2; }

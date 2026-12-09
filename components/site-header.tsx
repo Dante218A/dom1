@@ -41,7 +41,8 @@ const navItems: NavItem[] = [
   { kind: 'link', label: 'Приклади проєкту', href: EXAMPLE_HREF },
   { kind: 'link', label: 'До / після', href: '/do-pislia' },
   { kind: 'link', label: 'Запис на консультацію', href: '/booking', emphasis: true, menuOnly: true },
-  { kind: 'link', label: 'Особистий кабінет', href: '/cabinet', emphasis: true },
+  // /login: the sign-in form, or straight into the panel / cabinet when already signed in.
+  { kind: 'link', label: 'Особистий кабінет', href: '/login', emphasis: true },
   { kind: 'mega', label: 'Об’єкти', id: 'objects' },
   { kind: 'link', label: 'Відгуки', href: pageHref('vidhuky'), menuOnly: true },
   { kind: 'link', label: 'Калькулятор', href: '/tsiny#calculator' },
