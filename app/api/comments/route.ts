@@ -20,13 +20,16 @@ export async function POST(request: Request) {
 
   let projectId = ''
   let body = ''
+  let stageId: string | null = null
   try {
-    const payload = await request.json() as { projectId?: unknown; body?: unknown }
+    const payload = await request.json() as { projectId?: unknown; body?: unknown; stageId?: unknown }
+    stageId = typeof payload.stageId === 'string' && payload.stageId ? payload.stageId : null
     projectId = typeof payload.projectId === 'string' ? payload.projectId : ''
     body = typeof payload.body === 'string' ? payload.body.trim() : ''
   } catch {
     return NextResponse.json({ error: 'Некоректний запит.' }, { status: 400 })
   }
+  if (stageId && !UUID_PATTERN.test(stageId)) return NextResponse.json({ error: 'Некоректний етап.' }, { status: 400 })
   if (!UUID_PATTERN.test(projectId) || body.length < 1 || body.length > 5000) {
     return NextResponse.json({ error: 'Коментар має містити від 1 до 5000 символів.' }, { status: 400 })
   }
@@ -37,7 +40,7 @@ export async function POST(request: Request) {
     const response = await fetch(`${url}/rest/v1/project_comments`, {
       method: 'POST',
       headers: { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ project_id: projectId, author_id: state.profile.id, body }),
+      body: JSON.stringify({ project_id: projectId, stage_id: stageId, author_id: state.profile.id, body }),
       cache: 'no-store',
     })
     if (!response.ok) {

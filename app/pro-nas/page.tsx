@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, Box, Compass, Handshake, PencilRuler } from 'lucide-react'
+import { ArrowRight, Box, Compass, FileSignature, Handshake, PencilRuler } from 'lucide-react'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
 import { StagesSection } from '@/components/stages-section'
 import { CountUp } from '@/components/count-up'
-import { studioValues } from '@/components/studio-landing'
-import { advantages } from '@/components/advantages-section'
+import { STUDIO_FOUNDED, studioStats, studioValues } from '@/lib/studio'
 
 export const metadata: Metadata = {
   title: 'Про нас — huge world of design',
@@ -22,10 +21,16 @@ const sections = [
   { id: 'harantii', label: 'Гарантії та договір' },
 ]
 
-const stats = [
-  { value: '120+', label: 'Реалізованих проєктів' },
-  { value: '8', label: 'Років досвіду' },
-  { value: '15+', label: 'Міст і країн' },
+const stats = [studioStats.projects, studioStats.years, studioStats.places]
+
+// What the contract fixes, clause by clause: the same promises as on the home page, told the way the document reads.
+const contractClauses = [
+  { clause: 'Вартість', text: 'Кошторис складаємо до старту ремонту. Відхилення — не більше ±5%, а кожна зміна погоджується з вами письмово.', mark: '±5%' },
+  { clause: 'Оплата', text: 'Платите частинами за етапами і лише після того, як погодили результат попереднього.', mark: 'Поетапно' },
+  { clause: 'Терміни', text: 'Графік робіт розписаний по тижнях. Щотижня — фотозвіт з об’єкта, навіть якщо ви за кордоном.', mark: 'Щотижня' },
+  { clause: 'Нагляд', text: 'Дизайнер приїжджає на ключових етапах і перевіряє, щоб усе робилося за кресленнями.', mark: 'На об’єкті' },
+  { clause: 'Закупівлі', text: 'Чеки та звіт по кожній позиції. Знижки постачальників до 15% передаємо вам.', mark: 'До −15%' },
+  { clause: 'Гарантія', text: 'Гарантія на виконані роботи та допомога з гарантійними випадками по меблях і техніці.', mark: '24 міс.' },
 ]
 
 const team = [
@@ -49,7 +54,7 @@ export default function AboutPage() {
 
         <div className="about-hero-grid">
           <div className="about-hero-copy">
-            <p className="eyebrow">Про нас · з 2018 року</p>
+            <p className="eyebrow">Про нас · з {STUDIO_FOUNDED} року</p>
             <h1 id="about-title">
               Створюємо простори, у яких <em>живе затишок</em>
             </h1>
@@ -101,7 +106,7 @@ export default function AboutPage() {
         <p className="eyebrow">01 / Про студію</p>
         <div className="about-story-grid">
           <h2 id="about-story-title">
-            Дім — це не про квадратні метри. Це про <em>відчуття.</em>
+            Ведемо проєкт від заміру <em>до останньої деталі</em>
           </h2>
           <div className="about-story-text">
             <p className="about-story-lead">
@@ -152,18 +157,25 @@ export default function AboutPage() {
           <p className="eyebrow">04 / Гарантії та договір</p>
           <h2 id="about-guarantees-title">Усе прописано <em>в договорі</em></h2>
         </header>
-        <ol>
-          {advantages.map((item) => (
-            <li key={item.title}>
-              <item.icon aria-hidden="true" />
-              <div>
-                <h3>{item.title}</h3>
-                <p>{item.text}</p>
-              </div>
-              <strong>{item.proof}</strong>
-            </li>
-          ))}
-        </ol>
+        <article className="contract-sheet" aria-label="Що фіксує договір">
+          <div className="contract-sheet-head">
+            <FileSignature aria-hidden="true" />
+            <span>Договір на дизайн і реалізацію</span>
+            <span className="contract-sheet-tag">Основні пункти</span>
+          </div>
+          <ol>
+            {contractClauses.map((item, index) => (
+              <li key={item.clause}>
+                <span className="contract-num">§ {index + 1}</span>
+                <div>
+                  <h3>{item.clause}</h3>
+                  <p>{item.text}</p>
+                </div>
+                <strong>{item.mark}</strong>
+              </li>
+            ))}
+          </ol>
+        </article>
       </section>
       </div>
 

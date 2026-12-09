@@ -47,7 +47,7 @@ export function FaqSection() {
   return (
     <section className="faq-section section-shell" id="faq" aria-labelledby="faq-title">
       <div className="faq-intro">
-        <p className="eyebrow section-kicker">08 / Часті запитання</p>
+        <p className="eyebrow section-kicker">09 / Часті запитання</p>
         <h2 id="faq-title">
           Відповіді на те, що <em>питають найчастіше</em>
         </h2>

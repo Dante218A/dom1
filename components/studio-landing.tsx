@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import { ArrowDownRight, ArrowRight } from 'lucide-react'
 import { RequestCard } from '@/components/project-form-modal'
 import { PriceCalculator } from '@/components/price-calculator'
@@ -15,12 +14,7 @@ import { TestimonialsSection } from '@/components/testimonials-section'
 import { FaqSection } from '@/components/faq-section'
 import { RoomScene } from '@/components/room-scene'
 import { projects } from '@/lib/projects'
-
-export const studioValues = [
-  { title: 'Індивідуально', text: 'Жодних шаблонів — інтер’єр відповідає вашому ритму життя.' },
-  { title: 'Прозоро', text: 'Фіксована вартість, терміни та погодження кожного етапу.' },
-  { title: 'До результату', text: 'Авторський нагляд, комплектація та супровід ремонту.' },
-]
+import { STUDIO_FOUNDED } from '@/lib/studio'
 
 export function StudioLanding() {
   return (
@@ -58,35 +52,7 @@ export function StudioLanding() {
             <a className="text-link" href="/pro-nas">Познайомитись зі студією <ArrowRight aria-hidden="true" /></a>
           </div>
         </div>
-
-        <div className="intro-studio">
-          <figure className="intro-photo">
-            <Image
-              src="/images/about/studio.png"
-              alt="Робочий стіл студії зі зразками тканин, мармуру, деревини та кресленнями"
-              fill
-              sizes="(max-width: 760px) 88vw, 40vw"
-            />
-            <figcaption>Матеріали, з яких народжується проєкт</figcaption>
-          </figure>
-          <div className="intro-story">
-            <p className="intro-story-lead">
-              Ми — команда дизайнерів, архітекторів і візуалізаторів, яка з 2018 року створює житлові та комерційні інтер’єри в Одесі, по всій Україні та за кордоном.
-            </p>
-            <p>
-              Кожен проєкт ведемо особисто: від першого заміру до вибору фурнітури й авторського нагляду на об’єкті. Працюємо з перевіреними постачальниками й будівельниками, тому інтер’єр виглядає в житті так само, як на візуалізації.
-            </p>
-            <ul className="intro-values">
-              {studioValues.map((value) => (
-                <li key={value.title}>
-                  <h3>{value.title}</h3>
-                  <p>{value.text}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <div className="studio-note"><span>Простір із сенсом</span><span>Заснована у 2018</span><span>Одеса · Україна · всюди</span></div>
+        <div className="studio-note"><span>Простір із сенсом</span><span>Заснована у {STUDIO_FOUNDED}</span><span>Одеса · Україна · всюди</span></div>
       </section>
 
       <RoomScene />
@@ -109,7 +75,7 @@ export function StudioLanding() {
 
       <section className="request-section section-shell" id="contact" aria-labelledby="contact-title">
         <header className="request-section-head">
-          <p className="eyebrow"><span className="eyebrow-dot" /> 09 / Почнемо з розмови</p>
+          <p className="eyebrow"><span className="eyebrow-dot" /> 10 / Почнемо з розмови</p>
           <h2 id="contact-title">Маєте місце, яке хочеться <em>відчути?</em></h2>
         </header>
         <RequestCard kind="project" />

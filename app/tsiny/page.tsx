@@ -50,8 +50,6 @@ const channels = [
 ]
 
 export default function PricesPage() {
-  const marquee = [...allItems, ...allItems]
-
   return (
     <main className="prx-page">
       <SiteHeader />
@@ -104,16 +102,6 @@ export default function PricesPage() {
           </div>
         </div>
       </section>
-
-      <div className="prx-marquee" aria-hidden="true">
-        <div className="prx-marquee-track">
-          {marquee.map((item, index) => (
-            <span key={`${item.slug}-${index}`}>
-              {item.title} <i>{item.price}</i>
-            </span>
-          ))}
-        </div>
-      </div>
 
       <PriceList />
 

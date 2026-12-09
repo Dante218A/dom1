@@ -2,13 +2,16 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2, FolderOpen, LayoutDashboard, LockKeyhole, LogOut, MessageCircle, Wallet } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2, FolderOpen, LayoutDashboard, Hourglass, LockKeyhole, LogOut, MessageCircle, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
 import { ProjectDetail, type ProjectTab } from '@/components/project-detail'
 import type { AuthenticatedProfile } from '@/lib/supabase-auth'
 import type { Project } from '@/lib/client-projects'
 import { initials, projectMeta } from '@/lib/project-format'
+import type { ProjectTemplate } from '@/lib/admin-templates'
+import { ClientProjectDialog } from '@/components/client-project-dialog'
 
 const tabs: { id: ProjectTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Огляд проєкту', icon: LayoutDashboard },
@@ -18,15 +21,36 @@ const tabs: { id: ProjectTab; label: string; icon: typeof LayoutDashboard }[] = 
   { id: 'payments', label: 'Платежі', icon: Wallet },
 ]
 
-export function PersonalCabinet({ profile, projects }: { profile: AuthenticatedProfile; projects: Project[] | null }) {
+export function PersonalCabinet({ profile, projects, templates }: { profile: AuthenticatedProfile; projects: Project[] | null; templates: ProjectTemplate[] }) {
+  const router = useRouter()
+  const [dialog, setDialog] = useState<'new' | 'edit' | null>(null)
   const isStaff = profile.role === 'admin' || profile.role === 'staff'
   const [projectId, setProjectId] = useState(projects?.[0]?.id ?? null)
   const [tab, setTab] = useState<ProjectTab>('overview')
-  const project = projects?.find((p) => p.id === projectId) ?? null
+  const project = projects?.find((p) => p.id === projectId) ?? projects?.[0] ?? null
+  const pending = Boolean(project && !project.confirmed_at)
+  const locked = (id: ProjectTab) => pending && (id === 'files' || id === 'messages' || id === 'payments')
+
+  async function withdraw() {
+    if (!project || !window.confirm(`Скасувати запит «${project.title}»?\n\nПроєкт зникне з вашого кабінету.`)) return
+    const response = await fetch(`/api/projects/${project.id}`, { method: 'DELETE' })
+    const data = await response.json().catch(() => ({})) as { error?: string }
+    if (!response.ok) { window.alert(data.error ?? 'Не вдалося скасувати.'); return }
+    setProjectId(null)
+    router.refresh()
+  }
 
   return (
     <main>
       <SiteHeader />
+      {dialog && (
+        <ClientProjectDialog
+          project={dialog === 'edit' && project ? project : undefined}
+          templates={templates}
+          onClose={() => setDialog(null)}
+          onSaved={(id) => { setDialog(null); setProjectId(id); setTab('overview') }}
+        />
+      )}
       <section className="section-shell cabinet-page">
         <div className="cabinet-topline">
           <Link href="/" className="cabinet-back"><ArrowLeft /> На головну</Link>
@@ -59,9 +83,10 @@ export function PersonalCabinet({ profile, projects }: { profile: AuthenticatedP
             <CalendarDays />
             <div>
               <h3>Поки що тут порожньо</h3>
-              <p>Коли ми почнемо працювати разом, студія додасть ваш проєкт, і ви бачитимете його етапи, файли та платежі тут.</p>
+              <p>Створіть свій проєкт: опишіть об’єкт, складіть етапи за шаблоном студії й напишіть побажання. Студія перегляне запит і підтвердить проєкт. Або дочекайтеся, поки студія додасть його сама.</p>
               <div className="cabinet-empty-actions">
-                <Link href="/booking" className="cabinet-login-link">Записатися на консультацію <ArrowUpRight /></Link>
+                <button type="button" className="cabinet-login-link" onClick={() => setDialog('new')}><Plus /> Створити проєкт</button>
+                <Link href="/booking" className="cabinet-empty-secondary">Записатися на консультацію <ArrowUpRight /></Link>
                 <Link href="/#contact" className="cabinet-empty-secondary"><MessageCircle /> Написати студії</Link>
                 <form action="/api/auth/logout" method="post"><button type="submit" className="cabinet-empty-secondary cabinet-logout-link"><LogOut /> Вийти</button></form>
               </div>
@@ -80,18 +105,19 @@ export function PersonalCabinet({ profile, projects }: { profile: AuthenticatedP
                 <label className="cabinet-project-picker">
                   <span>Проєкт</span>
                   <select value={project.id} onChange={(e) => { setProjectId(e.target.value); setTab('overview') }}>
-                    {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                    {projects.map((p) => <option key={p.id} value={p.id}>{p.title}{p.confirmed_at ? '' : ' · чекає підтвердження'}</option>)}
                   </select>
                 </label>
               )}
               <nav aria-label="Розділи кабінету">
                 {tabs.map(({ id, label, icon: Icon }) => (
                   <button key={id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}>
-                    <Icon /><span>{label}</span>
+                    {locked(id) ? <LockKeyhole /> : <Icon />}<span>{label}</span>
                     {id === 'messages' && project.project_comments.length > 0 && <i>{project.project_comments.length}</i>}
                   </button>
                 ))}
               </nav>
+              <button type="button" className="cp-new-btn" onClick={() => setDialog('new')}><Plus /> Новий проєкт</button>
               <div className="cabinet-help is-persistent">
                 {isStaff && <Link href="/admin"><LayoutDashboard /> Панель керування</Link>}
                 <span>Потрібна допомога?</span>
@@ -100,6 +126,19 @@ export function PersonalCabinet({ profile, projects }: { profile: AuthenticatedP
               </div>
             </aside>
             <div className="cabinet-content">
+              {pending && (
+                <section className="cp-pending">
+                  <Hourglass />
+                  <div>
+                    <strong>Чекає підтвердження студії</strong>
+                    <p>Ми переглянемо ваш запит і зв’яжемося з вами. Поки проєкт не підтверджено, ви можете змінити етапи й побажання.</p>
+                  </div>
+                  <span className="cp-pending-actions">
+                    <button type="button" className="pe-btn pe-btn-solid" onClick={() => setDialog('edit')}><Pencil /> Змінити</button>
+                    <button type="button" className="pe-btn pe-btn-ghost" onClick={withdraw}><Trash2 /> Скасувати запит</button>
+                  </span>
+                </section>
+              )}
               <ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId={profile.id} />
             </div>
           </div>

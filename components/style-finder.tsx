@@ -17,7 +17,7 @@ export function StyleFinder() {
     <section className="style-finder section-shell" aria-labelledby="style-finder-title">
       <div className="style-finder-heading">
         <div>
-          <p className="eyebrow section-kicker">Знайдіть свій напрям</p>
+          <p className="eyebrow section-kicker">06 / Знайдіть свій напрям</p>
           <h2 id="style-finder-title">Який настрій <em>вам близький?</em></h2>
         </div>
         <p>Оберіть стиль — покажемо приклади з портфоліо, щоб було легше визначитися з власним простором.</p>

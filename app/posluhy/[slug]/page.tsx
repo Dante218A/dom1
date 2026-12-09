@@ -38,7 +38,7 @@ export default async function ServicePage({ params }: PageProps) {
         <nav className="breadcrumbs" aria-label="Навігаційний ланцюжок">
           <Link href="/">Головна</Link>
           <span aria-hidden="true">/</span>
-          <Link href={`/#${category.slug}`}>{category.title}</Link>
+          <Link href={`/tsiny#price-${category.slug}`}>{category.title}</Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{service.title}</span>
         </nav>
