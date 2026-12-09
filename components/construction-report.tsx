@@ -4,7 +4,12 @@ import { CalendarDays, Check, CircleDot, HardHat, Lock } from 'lucide-react'
 import { stepState, type ConstructionStep, type StepState } from '@/lib/construction-shared'
 
 const DAY = 86_400_000
-const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv' }).format(new Date())
+const today = () => {
+  // Kyiv calendar day as YYYY-MM-DD, independent of the browser's locale data.
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${get('year')}-${get('month')}-${get('day')}`
+}
 const time = (value: string) => new Date(`${value}T00:00:00Z`).getTime()
 const dayMonth = (value: string) =>
   new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`))

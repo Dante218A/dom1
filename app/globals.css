@@ -3948,3 +3948,37 @@ button.cl-row:hover .cl-go { color: var(--accent); transform: translateX(3px); }
 .admin-tab-row ~ .cs-board { margin-top: 18px; }
 .cs-board { --cs-done: #5f7f5a; --cs-active: #b8862f; --cs-ready: #3f6f8f; }
 :root[data-theme='dark'] .cs-board, :root[data-theme='newyear'] .cs-board { --cs-done: #8fb486; --cs-active: #e0b25c; --cs-ready: #7fb0d2; }
+
+/* Construction board: start and finish side by side, quick undo */
+.cs-marks { grid-column: 2; display: flex; flex-wrap: wrap; gap: 10px; }
+.cs-marks.is-done { gap: 6px; }
+.cs-mark { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--background); }
+.cs-mark.is-set { border-color: color-mix(in srgb, var(--cs-done) 40%, var(--border)); }
+.cs-mark-label { min-width: 74px; color: var(--muted-foreground); font-size: 11px; letter-spacing: .04em; }
+.cs-mark-value { display: inline-flex; align-items: center; gap: 5px; color: var(--cs-done); font-size: 13px; font-weight: 500; }
+.cs-mark-value svg { width: 14px; height: 14px; }
+.cs-mark .pe-btn svg, .cs-undo svg { width: 14px; height: 14px; }
+.cs-undo { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 12px; cursor: pointer; transition: color .15s ease, border-color .15s ease; }
+.cs-undo:hover { color: var(--foreground); border-color: var(--foreground); }
+.cs-locked-note { color: var(--muted-foreground); font-size: 11px; }
+.cs-step, .cs-num, .cs-pill, .cs-track span { transition: background-color .25s ease, border-color .25s ease, color .25s ease, box-shadow .25s ease; }
+.cs-board .pe-btn:disabled, .cs-undo:disabled { opacity: .6; cursor: progress; }
+
+/* Project stages: folded rows, details slide open under the name */
+.pe-stage-toggle { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pe-stage-toggle .pe-stage-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.pe-stage-toggle:hover .pe-stage-title strong { color: var(--accent); }
+.pe-stage-chevron { grid-row: 1 / span 2; grid-column: 2; width: 18px; height: 18px; color: var(--muted-foreground); transition: transform .25s ease; }
+.pe-stage-toggle.is-open .pe-stage-chevron { transform: rotate(180deg); }
+.pe-stage-summary { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--muted-foreground); font-size: 12px; }
+.pe-stage-summary small { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.pe-stage-summary svg { width: 13px; height: 13px; }
+.pe-stage-summary b { color: var(--foreground); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pe-stage-mini { width: 80px; height: 5px; border-radius: 4px; background: color-mix(in srgb, var(--foreground) 10%, transparent); overflow: hidden; }
+.pe-stage-mini i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width .3s ease; }
+.pe-stage-pill { padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 7%, transparent); color: var(--muted-foreground); font-size: 10px; font-weight: 500; }
+.pe-stage-pill.is-in_progress { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.pe-stage-pill.is-completed { background: color-mix(in srgb, #5f7f5a 15%, transparent); color: #5f7f5a; }
+.pe-stage-pill.is-needs_changes { background: color-mix(in srgb, #b9583f 14%, transparent); color: #b9583f; }
+.pe-stage-details { display: grid; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); animation: pe-stage-open .25s ease both; }
+@keyframes pe-stage-open { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }

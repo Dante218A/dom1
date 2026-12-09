@@ -29,7 +29,9 @@ export async function GET(request: Request) {
     httpOnly: true,
     secure: siteUrl.startsWith('https://'),
     sameSite: 'lax',
-    path: '/auth',
+    // Whole site: Supabase may send the visitor back to the home page instead of
+    // /auth/callback, and the proxy then forwards the code there.
+    path: '/',
     maxAge: 600,
   })
   return response

@@ -26,7 +26,8 @@ export async function PATCH(request: Request, { params }: Context) {
   const { id } = await params
   const body = await readJson(request)
   const action = oneOf(body?.action, ACTIONS)
-  const when = date(body?.date)
+  // Undo actions carry no date.
+  const when = body?.date === undefined || body?.date === null ? null : date(body.date)
   if (!UUID_PATTERN.test(id) || !action || when === undefined) return fail('Некоректний запит.', 400)
   if (when && when > new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)) return fail('Дата не може бути в майбутньому.', 400)
 

@@ -19,6 +19,7 @@ export async function GET(request: Request) {
   const siteUrl = getSiteUrl(requestUrl)
   const redirectTo = (path: string) => {
     const response = NextResponse.redirect(new URL(path, siteUrl))
+    response.cookies.set(PKCE_COOKIE_NAME, '', { path: '/', maxAge: 0 })
     response.cookies.set(PKCE_COOKIE_NAME, '', { path: '/auth', maxAge: 0 })
     return response
   }
