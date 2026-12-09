@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { CountUp } from '@/components/count-up'
+import { studioStats } from '@/lib/studio'
 
 const slides = [
   {
@@ -84,9 +85,9 @@ export function HeroPhotoCarousel() {
         <span>{slides[activeIndex].caption}</span>
       </div>
       <dl className="hero-stats">
-        <div><dt>Реалізованих проєктів</dt><dd><CountUp value="120+" /></dd></div>
-        <div><dt>Років досвіду</dt><dd><CountUp value="8" /></dd></div>
-        <div><dt>Міст і країн</dt><dd><CountUp value="15+" /></dd></div>
+        {[studioStats.projects, studioStats.years, studioStats.places].map((stat) => (
+          <div key={stat.label}><dt>{stat.label}</dt><dd><CountUp value={stat.value} /></dd></div>
+        ))}
       </dl>
 
       <div className="hero-carousel-controls" role="group" aria-label="Керування каруселлю">

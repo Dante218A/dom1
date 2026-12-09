@@ -7,6 +7,7 @@ import { SiteFooter } from '@/components/site-footer'
 import { WorksGallery } from '@/components/works-gallery'
 import { CountUp } from '@/components/count-up'
 import { projects } from '@/lib/projects'
+import { studioStats } from '@/lib/studio'
 
 export const metadata: Metadata = {
   title: 'Наші роботи — портфоліо huge world of design',
@@ -19,9 +20,9 @@ export default function WorksPage() {
   const [main, second, third] = projects
 
   const stats = [
-    { value: '120+', label: 'Реалізованих проєктів' },
+    studioStats.projects,
     { value: String(styles), label: 'Стилів у добірці' },
-    { value: '8', label: 'Років досвіду' },
+    studioStats.years,
   ]
 
   return (

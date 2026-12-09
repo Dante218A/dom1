@@ -22,7 +22,7 @@ function isQuantityUnit(unit: string): unit is QuantityUnit {
   return unit in quantityLabels
 }
 
-export function PriceCalculator({ kicker = '07 / Орієнтир за вартістю' }: { kicker?: string }) {
+export function PriceCalculator({ kicker = '08 / Орієнтир за вартістю' }: { kicker?: string }) {
   const [areaInput, setAreaInput] = useState('86')
   const [categorySlug, setCategorySlug] = useState(objectCategories[0].slug)
   const [typeSlug, setTypeSlug] = useState(objectCategories[0].types[0].slug)

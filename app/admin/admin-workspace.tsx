@@ -4,11 +4,12 @@ import { useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft, ArrowUpRight, BarChart3, CheckCircle2, ChevronRight, FolderKanban, FolderOpen,
-  Inbox, LayoutDashboard, LogIn, Mail, MessageCircle, Phone, Users, Wallet,
+  Inbox, LayoutDashboard, LogIn, Mail, MessageCircle, Pencil, Phone, Plus, Users, Wallet,
 } from 'lucide-react'
 import { ProjectDetail, type ProjectTab } from '@/components/project-detail'
 import type { AuthenticatedProfile } from '@/lib/supabase-auth'
-import type { Project } from '@/lib/client-projects'
+import type { ClientOption, Project } from '@/lib/client-projects'
+import { ProjectFormDialog, StageEditor } from './project-editor'
 import type { LoginStat, VisitStats } from '@/lib/admin-stats'
 import type { ContactRequest } from '@/lib/contact-requests'
 import { formatDay, formatMoney, initials, projectMeta, projectStatusLabel, projectSummary } from '@/lib/project-format'
@@ -35,8 +36,9 @@ const projectTabs: { id: ProjectTab; label: string; icon: typeof LayoutDashboard
   { id: 'payments', label: 'Платежі', icon: Wallet },
 ]
 
-export function AdminWorkspace({ profile, visits, logins, projects, requests: initialRequests }: {
+export function AdminWorkspace({ profile, visits, logins, projects, requests: initialRequests, clients }: {
   profile: AuthenticatedProfile
+  clients: ClientOption[]
   requests: ContactRequest[] | null
   visits: VisitStats | null
   logins: LoginStat[] | null
@@ -47,6 +49,7 @@ export function AdminWorkspace({ profile, visits, logins, projects, requests: in
   const [tab, setTab] = useState<ProjectTab>('overview')
   const project = projects?.find((p) => p.id === projectId) ?? null
   const [requests, setRequests] = useState(initialRequests)
+  const [dialog, setDialog] = useState<'new' | 'edit' | null>(null)
   const newRequests = requests?.filter((r) => r.status === 'new').length ?? 0
 
   const openProject = (id: string) => { setSection('projects'); setProjectId(id); setTab('overview') }
@@ -131,7 +134,10 @@ export function AdminWorkspace({ profile, visits, logins, projects, requests: in
 
         {section === 'projects' && !project && (
           <>
-            <div className="cabinet-section-title"><div><span>03 / PROJECTS</span><h2>Проєкти</h2></div></div>
+            <div className="cabinet-section-title">
+              <div><span>03 / PROJECTS</span><h2>Проєкти</h2></div>
+              <button type="button" className="pe-btn pe-btn-solid pe-new" onClick={() => setDialog('new')}><Plus /> Новий проєкт</button>
+            </div>
             <ProjectList projects={projects} onOpen={openProject} />
           </>
         )}
@@ -140,7 +146,10 @@ export function AdminWorkspace({ profile, visits, logins, projects, requests: in
           <>
             <button className="admin-back" onClick={() => setProjectId(null)}><ArrowLeft /> Усі проєкти</button>
             <div className="admin-project-head">
-              <strong>{project.title}</strong>
+              <span className="pe-head-row">
+                <strong>{project.title}</strong>
+                <button type="button" className="pe-btn pe-btn-ghost" onClick={() => setDialog('edit')}><Pencil /> Редагувати</button>
+              </span>
               <small>{[`Клієнт: ${projectSummary(project).clients.join(', ') || 'не призначено'}`, projectMeta(project)].filter(Boolean).join(' · ')}</small>
             </div>
             <div className="admin-tab-pills" role="tablist">
@@ -148,8 +157,22 @@ export function AdminWorkspace({ profile, visits, logins, projects, requests: in
                 <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}</button>
               ))}
             </div>
-            <ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId={profile.id} />
+            {tab === 'stages'
+              ? <StageEditor project={project} />
+              : <ProjectDetail project={project} tab={tab} onTab={setTab} currentUserId={profile.id} />}
           </>
+        )}
+
+        {dialog && (
+          <ProjectFormDialog
+            project={dialog === 'edit' && project ? project : undefined}
+            clients={clients}
+            onClose={() => setDialog(null)}
+            onSaved={(id) => {
+              setDialog(null)
+              if (id) { setSection('projects'); setProjectId(id); if (dialog === 'new') setTab('stages') } else setProjectId(null)
+            }}
+          />
         )}
 
         {section === 'visits' && (

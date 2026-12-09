@@ -4,6 +4,7 @@ export type ProjectStatus = 'planning' | 'in_progress' | 'review' | 'completed' 
 export type StageStatus = 'upcoming' | 'in_progress' | 'review' | 'completed'
 
 export interface ProjectStage {
+  id: string
   title: string
   description: string | null
   status: StageStatus
@@ -60,7 +61,7 @@ export interface Project {
 
 const SELECT = [
   'id,title,location,area,project_type,status,progress,total_amount,currency,start_date,target_date',
-  'project_stages(title,description,status,position,due_date)',
+  'project_stages(id,title,description,status,position,due_date)',
   'project_files(id,file_name,file_type,file_size,category,created_at)',
   'project_comments(id,author_id,body,created_at,client_profiles(full_name,role))',
   'project_payments(id,description,amount,currency,status,paid_at,created_at)',
@@ -94,5 +95,27 @@ export async function getProjects(): Promise<Project[] | null> {
     }))
   } catch {
     return null
+  }
+}
+
+export interface ClientOption {
+  id: string
+  full_name: string
+}
+
+// Everyone with a client account, for the "client" picker in /admin. RLS lets only staff list other profiles.
+export async function getClientOptions(): Promise<ClientOption[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  const token = await getAccessToken()
+  if (!url || !key || !token) return []
+  try {
+    const response = await fetch(`${url.replace(/\/$/, '')}/rest/v1/client_profiles?select=id,full_name&role=eq.client&order=full_name.asc`, {
+      headers: { apikey: key, Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    })
+    return response.ok ? await response.json() as ClientOption[] : []
+  } catch {
+    return []
   }
 }

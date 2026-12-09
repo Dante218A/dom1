@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { LogOut, ShieldCheck } from 'lucide-react'
 import { getAuthState } from '@/lib/supabase-auth'
 import { getLoginStats, getVisitStats } from '@/lib/admin-stats'
-import { getProjects } from '@/lib/client-projects'
+import { getClientOptions, getProjects } from '@/lib/client-projects'
 import { getContactRequests } from '@/lib/contact-requests'
 import { AdminWorkspace } from './admin-workspace'
 
@@ -16,7 +16,7 @@ export default async function AdminPage() {
   const { profile } = state
   if (profile.role !== 'admin' && profile.role !== 'staff') redirect('/cabinet')
 
-  const [visits, logins, projects, requests] = await Promise.all([getVisitStats(), getLoginStats(), getProjects(), getContactRequests()])
+  const [visits, logins, projects, requests, clients] = await Promise.all([getVisitStats(), getLoginStats(), getProjects(), getContactRequests(), getClientOptions()])
 
   return (
     <main className="admin-page">
@@ -28,7 +28,7 @@ export default async function AdminPage() {
         <p className="admin-eyebrow"><ShieldCheck size={15}/> SECURE WORKSPACE · {profile.role.toUpperCase()}</p>
         <h1>Панель<br/><em>керування.</em></h1>
         <p className="admin-welcome">Вітаємо, {profile.fullName}.</p>
-        <AdminWorkspace profile={profile} visits={visits} logins={logins} projects={projects} requests={requests} />
+        <AdminWorkspace profile={profile} visits={visits} logins={logins} projects={projects} requests={requests} clients={clients} />
       </section>
     </main>
   )

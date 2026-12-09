@@ -21,13 +21,13 @@ interface Comparison {
 const comparisons: Comparison[] = [
   {
     number: '01',
-    title: 'Квартира для життя',
+    title: 'Вітальня з панорамними вікнами',
     category: 'Житловий інтер’єр · Вітальня',
-    description: 'Переосмислення застарілого простору: більше світла, природні фактури та продумане зберігання.',
-    before: 'https://admin.golos.ua/images/items/2019-01/29/wnTP9Swlpne8G149/img_top.jpg',
-    after: '/project-apartment.png',
-    beforeAlt: 'Вітальня до оновлення',
-    afterAlt: 'Оновлений дизайн квартири',
+    description: 'Порожня коробка з гарним світлом стає теплою вітальнею: природні фактури, м’які меблі та зелень.',
+    before: '/images/scene/stage-1.jpg',
+    after: '/images/scene/stage-5.jpg',
+    beforeAlt: 'Порожня вітальня з панорамними вікнами до ремонту',
+    afterAlt: 'Та сама вітальня з диваном, килимом і рослинами після оновлення',
   },
   {
     number: '02',
@@ -141,16 +141,16 @@ export default function BeforeAfterPage() {
           <span aria-current="page">До / після</span>
         </nav>
 
-        <header className="mx-auto max-w-4xl pb-14 pt-10 text-center sm:pb-20 sm:pt-16">
-          <p className="eyebrow justify-center"><span className="eyebrow-dot" /> Трансформація простору</p>
-          <h1 className="mt-6 font-serif text-5xl font-normal leading-[1.04] tracking-[-0.045em] text-[var(--foreground)] sm:text-7xl">
-            До та <em className="text-[var(--accent)]">після.</em>
+        <header className="ba-head">
+          <p className="eyebrow"><span className="eyebrow-dot" /> Трансформація простору</p>
+          <h1>
+            До та <em>після.</em>
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-[var(--muted-foreground)] sm:text-lg">
+          <p className="ba-lead">
             Один простір — два різні відчуття. Перетягуйте повзунок, щоб побачити, як дизайн змінює інтер’єр.
           </p>
-          <p className="mt-4 text-[10px] uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-            Переміщуйте лінію на зображенні або повзунок під ним
+          <p className="ba-hint">
+            <MoveHorizontal aria-hidden="true" /> Переміщуйте лінію на зображенні або повзунок під ним
           </p>
         </header>
 
@@ -158,17 +158,19 @@ export default function BeforeAfterPage() {
           {comparisons.map((item) => <BeforeAfterSlider key={item.number} item={item} />)}
         </div>
 
-        <aside className="mb-12 flex flex-col items-start justify-between gap-6 border-y border-[var(--border)] py-9 sm:flex-row sm:items-center">
-          <div>
-            <p className="eyebrow">Ваш простір може бути наступним</p>
-            <h2 className="mt-3 max-w-xl font-serif text-3xl font-normal text-[var(--foreground)] sm:text-4xl">Почнемо створювати зміни?</h2>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-[var(--muted-foreground)]">Розкажіть про свою ідею — допоможемо знайти рішення для вашого простору.</p>
+        <aside className="about-cta ba-cta" aria-labelledby="ba-cta-title">
+          <div className="about-cta-card">
+            <h2 id="ba-cta-title">Почнемо створювати <em>зміни?</em></h2>
+            <p>Розкажіть про свою ідею — допоможемо знайти рішення для вашого простору.</p>
+            <div className="about-cta-actions">
+              <button type="button" className="prx-btn prx-btn-light" data-project-form>
+                Обговорити проєкт <ArrowRight aria-hidden="true" />
+              </button>
+              <Link className="about-cta-link" href="/nashi-roboty">Дивитися всі роботи</Link>
+            </div>
           </div>
-          <Link href="/#contact" className="pill-button shrink-0">
-            Обговорити проєкт <ArrowRight aria-hidden="true" />
-          </Link>
         </aside>
-        <p className="pb-8 text-xs leading-6 text-[var(--muted-foreground)]">
+        <p className="ba-note">
           Зображення «до» показують типові порожні приміщення на старті ремонту, а «після» — готові інтер’єри. Це ілюстративні приклади, а не фото одного й того самого об’єкта.
         </p>
       </section>
