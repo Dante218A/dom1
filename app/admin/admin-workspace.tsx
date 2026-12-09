@@ -4,8 +4,8 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  ArrowLeft, ArrowUpRight, BarChart3, CheckCircle2, ChevronRight, FolderKanban, FolderOpen,
-  HardHat, Inbox, Layers, LayoutDashboard, LogIn, Mail, MessageCircle, Pencil, Phone, Plus, Building2, CalendarPlus, Eye, Hourglass, Trash2, UserRound, Users, Wallet,
+  ArrowLeft, ArrowUpRight, BarChart3, Bell, Construction, CheckCircle2, ChevronRight, FolderKanban, FolderOpen,
+  HardHat, Inbox, Layers, LayoutDashboard, LogIn, Mail, MessageCircle, Pencil, Phone, Plus, RotateCcw, Building2, CalendarPlus, Eye, Hourglass, Trash2, UserRound, Users, Wallet,
 } from 'lucide-react'
 import { ProjectDetail, type ProjectTab } from '@/components/project-detail'
 import type { AuthenticatedProfile } from '@/lib/supabase-auth'
@@ -17,12 +17,16 @@ import { ClientsSection } from './clients-section'
 import { TrashSection } from './trash-section'
 import { ProjectBrowser } from './project-browser'
 import { AdminOverview } from './admin-overview'
+import { ConstructionSection } from './construction-section'
+import { NotificationsSection } from './notifications-section'
+import type { ConstructionStep, StaffNotification } from '@/lib/construction-shared'
 import type { ProjectTemplate, TeamMember } from '@/lib/admin-templates'
 import type { LoginStat, VisitStats } from '@/lib/admin-stats'
 import type { ContactRequest } from '@/lib/contact-requests'
+import { pageLabel } from '@/lib/page-labels'
 import { formatDay, formatMoney, initials, projectMeta, projectStatusLabel, projectSummary } from '@/lib/project-format'
 
-type Section = 'overview' | 'requests' | 'projects' | 'objects' | 'clients' | 'templates' | 'team' | 'visits' | 'logins' | 'trash'
+type Section = 'overview' | 'notifications' | 'requests' | 'projects' | 'construction' | 'objects' | 'clients' | 'templates' | 'team' | 'visits' | 'logins' | 'trash'
 
 const providerLabels = { password: 'Пароль', google: 'Google', invite: 'Запрошення' } as const
 const formatNumber = (value: number) => new Intl.NumberFormat('uk-UA').format(value)
@@ -31,8 +35,10 @@ const formatDateTime = (value: string) =>
 
 const sections: { id: Section; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Огляд', icon: LayoutDashboard },
+  { id: 'notifications', label: 'Сповіщення', icon: Bell },
   { id: 'requests', label: 'Заявки', icon: Inbox },
   { id: 'projects', label: 'Проєкти клієнтів', icon: FolderKanban },
+  { id: 'construction', label: 'Будівництво', icon: Construction },
   { id: 'objects', label: 'База об’єктів', icon: Building2 },
   { id: 'clients', label: 'Клієнти', icon: UserRound },
   { id: 'templates', label: 'Шаблони проєктів', icon: Layers },
@@ -44,13 +50,16 @@ const sections: { id: Section; label: string; icon: typeof LayoutDashboard }[] =
 const projectTabs: { id: ProjectTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Огляд проєкту', icon: LayoutDashboard },
   { id: 'stages', label: 'Етапи', icon: CheckCircle2 },
+  { id: 'construction', label: 'Хід будівництва', icon: HardHat },
   { id: 'files', label: 'Документи', icon: FolderOpen },
   { id: 'messages', label: 'Коментарі', icon: MessageCircle },
   { id: 'payments', label: 'Платежі', icon: Wallet },
 ]
 
-export function AdminWorkspace({ profile, visits, logins, projects: allProjects, requests: initialRequests, clients, templates, team }: {
+export function AdminWorkspace({ profile, visits, logins, projects: allProjects, requests: initialRequests, clients, templates, team, construction, notifications }: {
   profile: AuthenticatedProfile
+  construction: ConstructionStep[]
+  notifications: StaffNotification[]
   clients: ClientOption[]
   templates: ProjectTemplate[] | null
   team: TeamMember[] | null
@@ -65,6 +74,9 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
   const router = useRouter()
   const [clientView, setClientView] = useState<string | null>(null)
   const [asClient, setAsClient] = useState(false)
+  const [constructionProject, setConstructionProject] = useState<string | null>(null)
+  const unreadNotifications = notifications.filter((n) => !n.read_at).length
+  const openConstruction = (id: string) => { setConstructionProject(id); setSection('construction'); setProjectId(null) }
   const [projectFilter, setProjectFilter] = useState<'active' | 'done' | 'all'>('active')
   const [pickedClient, setPickedClient] = useState<string | undefined>(undefined)
   const [section, setSection] = useState<Section>('overview')
@@ -75,7 +87,12 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
   const [dialog, setDialog] = useState<'new' | 'edit' | null>(null)
   const [picker, setPicker] = useState(false)
   const [pickedTemplate, setPickedTemplate] = useState<string | null | undefined>(undefined)
-  const newRequests = requests?.filter((r) => r.status === 'new').length ?? 0
+  const liveRequests = requests?.filter((r) => !r.deleted_at) ?? null
+  const trashedRequests = requests?.filter((r) => r.deleted_at) ?? []
+  const newRequests = liveRequests?.filter((r) => r.status === 'new').length ?? 0
+  const [requestTab, setRequestTab] = useState<'new' | 'done'>('new')
+  const patchRequest = (id: string, patch: Partial<ContactRequest>) => setRequests((list) => list?.map((r) => r.id === id ? { ...r, ...patch } : r) ?? list)
+  const dropRequest = (id: string) => setRequests((list) => list?.filter((r) => r.id !== id) ?? list)
 
   const openProject = (id: string) => { setSection('projects'); setProjectId(id); setTab('overview') }
   async function confirmProject(target: Project, confirmed: boolean) {
@@ -111,7 +128,7 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
     if (projectId === target.id) setProjectId(null)
     router.refresh()
   }
-  const openSection = (id: Section) => { setSection(id); setProjectId(null); setClientView(null) }
+  const openSection = (id: Section) => { setSection(id); setProjectId(null); setClientView(null); setConstructionProject(null) }
 
   const pendingProjects = projects?.filter((p) => !p.confirmed_at) ?? []
   const activeProjects = projects?.filter((p) => p.status !== 'completed').length ?? 0
@@ -127,7 +144,7 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
         <nav aria-label="Розділи панелі">
           {sections.map(({ id, label, icon: Icon }) => (
             <div key={id}>
-              <button className={section === id && !(id === 'projects' && project) ? 'is-active' : ''} onClick={() => openSection(id)}>
+              <button className={section === id ? 'is-active' : ''} onClick={() => openSection(id)}>
                 <Icon /><span>{label}</span>
                 {id === 'projects' && projects && projects.length > 0 && <i className={pendingProjects.length ? 'is-alert' : ''} title={pendingProjects.length ? `Чекають підтвердження: ${pendingProjects.length}` : undefined}>{pendingProjects.length || projects.length}</i>}
                 {id === 'requests' && newRequests > 0 && <i>{newRequests}</i>}
@@ -135,28 +152,9 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
                   const fresh = clients.filter((c) => c.kind === 'account' && !c.confirmed_at).length
                   return <i className={fresh ? 'is-alert' : ''} title={fresh ? `Нових, не підтверджених: ${fresh}` : undefined}>{fresh || clients.length}</i>
                 })()}
-                {id === 'trash' && trashed.length > 0 && <i>{trashed.length}</i>}
+                {id === 'trash' && trashed.length + trashedRequests.length > 0 && <i>{trashed.length + trashedRequests.length}</i>}
+                {id === 'notifications' && unreadNotifications > 0 && <i className="is-alert" title={`Непрочитаних: ${unreadNotifications}`}>{unreadNotifications}</i>}
               </button>
-              {id === 'projects' && section === 'projects' && projects && projects.length > 0 && (
-                <div className="admin-subnav">
-                  {projects.map((p) => (
-                    <div key={p.id}>
-                      <button className={projectId === p.id ? 'is-active' : ''} onClick={() => openProject(p.id)}>
-                        <span>{p.title}</span>
-                      </button>
-                      {projectId === p.id && (
-                        <div className="admin-subnav admin-subnav--tabs">
-                          {projectTabs.map(({ id: tabId, label: tabLabel, icon: TabIcon }) => (
-                            <button key={tabId} className={tab === tabId ? 'is-active' : ''} onClick={() => setTab(tabId)}>
-                              <TabIcon /><span>{tabLabel}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           ))}
         </nav>
@@ -171,7 +169,7 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
           <AdminOverview
             name={profile.fullName}
             projects={projects ?? []}
-            requests={requests}
+            requests={liveRequests}
             clients={clients}
             visits={visits}
             onOpenProject={openProject}
@@ -183,7 +181,24 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
         {section === 'requests' && (
           <>
             <div className="cabinet-section-title"><div><span>02 / REQUESTS</span><h2>Заявки з сайту</h2></div><span className="cabinet-status"><Inbox size={13} /> нових: {newRequests}</span></div>
-            <RequestList requests={requests} onChange={(id, status) => setRequests((list) => list?.map((r) => r.id === id ? { ...r, status } : r) ?? list)} />
+            {liveRequests === null ? (
+              <p className="admin-muted">Не вдалося завантажити заявки.</p>
+            ) : liveRequests.length === 0 ? (
+              <p className="admin-muted">Заявок поки немає. Коли хтось заповнить форму на сайті, вона з’явиться тут.</p>
+            ) : (
+              <>
+                <div className="pl-filter" role="tablist" aria-label="Заявки">
+                  {([['new', 'Нові', Inbox], ['done', 'Прочитані', CheckCircle2]] as const).map(([id, label, Icon]) => (
+                    <button key={id} type="button" role="tab" aria-selected={requestTab === id} className={requestTab === id ? 'is-active' : ''} onClick={() => setRequestTab(id)}>
+                      <Icon /> {label} <i>{liveRequests.filter((r) => r.status === id).length}</i>
+                    </button>
+                  ))}
+                </div>
+                {liveRequests.some((r) => r.status === requestTab)
+                  ? <RequestList requests={liveRequests.filter((r) => r.status === requestTab)} onPatch={patchRequest} />
+                  : <p className="admin-muted">{requestTab === 'new' ? 'Нових заявок немає — усі прочитані.' : 'Прочитаних заявок поки немає. Натисніть «Прочитано» на заявці, і вона перейде сюди.'}</p>}
+              </>
+            )}
           </>
         )}
 
@@ -299,9 +314,13 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
               : <ProjectList projects={projects} onOpen={openProject} />}
           </>
         )}
-        {section === 'trash' && <TrashSection projects={trashed} />}
+        {section === 'trash' && <TrashSection projects={trashed} requests={trashedRequests} onRequestRestored={(id) => patchRequest(id, { deleted_at: null })} onRequestDeleted={dropRequest} />}
+        {section === 'construction' && (
+          <ConstructionSection key={constructionProject ?? 'all'} projects={(projects ?? []).filter((p) => p.confirmed_at)} steps={construction} onOpenProject={openProject} initialProjectId={constructionProject} />
+        )}
+        {section === 'notifications' && <NotificationsSection notifications={notifications} onOpenProject={openConstruction} />}
         {section === 'templates' && <TemplatesSection templates={templates} />}
-        {section === 'team' && <TeamSection team={team} />}
+        {section === 'team' && <TeamSection team={team} isAdmin={profile.role === 'admin'} />}
 
         {section === 'visits' && (
           <>
@@ -321,7 +340,7 @@ export function AdminWorkspace({ profile, visits, logins, projects: allProjects,
                     <tbody>
                       {visits.top_pages.length === 0
                         ? <tr><td colSpan={2}>Поки що немає переглядів.</td></tr>
-                        : visits.top_pages.map((page) => <tr key={page.path}><td><code>{page.path}</code></td><td>{formatNumber(page.views)}</td></tr>)}
+                        : visits.top_pages.map((page) => <tr key={page.path}><td><span className="admin-page-name">{pageLabel(page.path)}</span><small className="admin-page-path">{(() => { try { return decodeURIComponent(page.path) } catch { return page.path } })()}</small></td><td>{formatNumber(page.views)}</td></tr>)}
                     </tbody>
                   </table>
                 </div>
@@ -400,26 +419,23 @@ function ProjectList({ projects, onOpen, onDelete, compact = false }: { projects
 
 const formatLabels = { online: 'Онлайн', offline: 'Особиста зустріч' } as const
 
-function RequestList({ requests, onChange }: { requests: ContactRequest[] | null; onChange: (id: string, status: ContactRequest['status']) => void }) {
+function RequestList({ requests, onPatch }: { requests: ContactRequest[]; onPatch: (id: string, patch: Partial<ContactRequest>) => void }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
-  if (requests === null) return <p className="admin-muted">Заявки з’являться після міграції <code>202612081400_contact_requests.sql</code> у Supabase.</p>
-  if (requests.length === 0) return <p className="admin-muted">Заявок поки немає. Коли хтось заповнить форму на сайті, вона з’явиться тут.</p>
 
-  async function toggle(request: ContactRequest) {
-    const status = request.status === 'new' ? 'done' : 'new'
+  async function update(request: ContactRequest, body: { status?: ContactRequest['status']; deleted?: boolean }) {
     setBusy(request.id)
     setError('')
     try {
       const response = await fetch(`/api/requests/${request.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(body),
       })
       if (!response.ok) throw new Error()
-      onChange(request.id, status)
+      onPatch(request.id, body.deleted !== undefined ? { deleted_at: body.deleted ? new Date().toISOString() : null } : { status: body.status })
     } catch {
-      setError('Не вдалося змінити статус. Спробуйте ще раз.')
+      setError('Не вдалося зберегти. Спробуйте ще раз.')
     } finally {
       setBusy(null)
     }
@@ -435,12 +451,17 @@ function RequestList({ requests, onChange }: { requests: ContactRequest[] | null
               <span className="admin-request-kind">{request.kind === 'booking' ? 'Запис на консультацію' : 'Заявка'} · {formatDateTime(request.created_at)}</span>
               <strong>{request.name}</strong>
             </div>
-            <button disabled={busy === request.id} onClick={() => toggle(request)}>
-              {request.status === 'new' ? <><CheckCircle2 /> Опрацьовано</> : 'Повернути в нові'}
-            </button>
+            <span className="admin-request-tools">
+              <button disabled={busy === request.id} onClick={() => update(request, { status: request.status === 'new' ? 'done' : 'new' })}>
+                {request.status === 'new' ? <><CheckCircle2 /> Прочитано</> : <><RotateCcw /> Повернути в нові</>}
+              </button>
+              <button className="admin-request-delete" disabled={busy === request.id} onClick={() => update(request, { deleted: true })} aria-label={`Видалити заявку ${request.name}`} title="Перемістити у «Видалені»">
+                <Trash2 />
+              </button>
+            </span>
           </div>
           <div className="admin-request-contacts">
-            <a href={`tel:${request.phone.replace(/[^+\d]/g, '')}`}><Phone /> {request.phone}</a>
+            <a href={`tel:${request.phone.replace(/[^+d]/g, '')}`}><Phone /> {request.phone}</a>
             {request.email && <a href={`mailto:${request.email}`}><Mail /> {request.email}</a>}
           </div>
           {(request.project_type || request.booking_date) && (

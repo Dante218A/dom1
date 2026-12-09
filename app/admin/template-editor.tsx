@@ -6,7 +6,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Copy, GripVertical, Layers,
 import type { ProjectTemplate } from '@/lib/admin-templates'
 import { StageNameInput } from './stage-name-input'
 import { TemplateCardBody } from './template-card'
-import { OBJECT_TYPES, objectTypeLabel, STAGE_NAME_SUGGESTIONS, type ObjectType } from '@/lib/project-template'
+import { OBJECT_TYPES, objectTypeLabel, STAGE_NAME_SUGGESTIONS, stageGroup, type ObjectType } from '@/lib/project-template'
 
 export interface DraftTask { key: string; title: string }
 export interface DraftStage { key: string; title: string; description: string; duration_days: string; tasks: DraftTask[]; open: boolean }
@@ -279,6 +279,16 @@ export function StageListEditor({ stages, onChange, onToggle, templates = [] }: 
   return (
     <>
       <p className="tpl-hint"><GripVertical /> Перетягуйте етапи й задачі за ручку, щоб змінити порядок.</p>
+      {stages.length > 0 && (() => {
+        const count = (id: string) => stages.filter((stage) => stageGroup(stage.title) === id).length
+        return (
+          <p className="tpl-stage-legend">
+            <span className="is-design"><i /> Дизайнерські: {count('design')}</span>
+            <span className="is-build"><i /> Будівельні: {count('build')}</span>
+            {count('other') > 0 && <span className="is-other"><i /> Інші: {count('other')}</span>}
+          </p>
+        )
+      })()}
 
       <ol className="tpl-stages">
         {stages.map((stage, index) => (
@@ -297,7 +307,7 @@ export function StageListEditor({ stages, onChange, onToggle, templates = [] }: 
                 aria-hidden="true"
                 title="Перетягніть, щоб змінити порядок"
               ><GripVertical /></span>
-              <span className="tpl-stage-num">{index + 1}</span>
+              <span className={`tpl-stage-num is-${stageGroup(stage.title)}`} title={stageGroup(stage.title) === 'design' ? 'Дизайнерський етап' : stageGroup(stage.title) === 'build' ? 'Будівельний етап' : undefined}>{index + 1}</span>
               <StageNameInput
                 value={stage.title}
                 onChange={(title) => updateStage(index, { title })}

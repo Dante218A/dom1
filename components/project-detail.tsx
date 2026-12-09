@@ -5,13 +5,14 @@ import { useRouter } from 'next/navigation'
 import { LockKeyhole, ArrowDownToLine, CalendarDays, Check, CheckCircle2, ChevronDown, CreditCard, FileText, HardHat, Image as ImageIcon, Phone, Send } from 'lucide-react'
 import type { Project, ProjectFile, ProjectStage } from '@/lib/client-projects'
 import { StageMaterials } from '@/components/stage-materials'
+import { ConstructionReport } from '@/components/construction-report'
 import { photoPhaseLabel } from '@/lib/project-files'
 import {
   formatDate, formatDateTime, formatDay, formatMoney, formatShort, formatSize, initials,
   paymentStatusLabel, projectStatusLabel, projectSummary, stageStatusLabel,
 } from '@/lib/project-format'
 
-export type ProjectTab = 'overview' | 'stages' | 'files' | 'messages' | 'payments'
+export type ProjectTab = 'overview' | 'stages' | 'construction' | 'files' | 'messages' | 'payments'
 
 const stageMark = (status: string) => (status === 'completed' ? 'is-done' : status === 'upcoming' ? '' : 'is-current')
 
@@ -52,6 +53,8 @@ export function ProjectDetail({ project, tab, onTab, currentUserId, isStaff = fa
       </section>
     )
   }
+
+  if (tab === 'construction') return <ConstructionReport steps={project.construction_steps ?? []} />
 
   if (tab === 'overview') {
     return (
