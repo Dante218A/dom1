@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowLeft, LockKeyhole, LoaderCircle, MailCheck, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, LoaderCircle, MailCheck } from 'lucide-react'
 
 const authMessages: Record<string, string> = {
   invalid_invite: 'Посилання запрошення неповне або недійсне. Попросіть студію надіслати нове.',
@@ -93,12 +94,20 @@ export default function LoginPage() {
 
   return (
     <main className="auth-page">
-      <section className="auth-card">
-        <Link href="/" className="auth-back"><ArrowLeft size={16}/> На головну</Link>
-        <div className="auth-mark"><LockKeyhole size={22}/></div>
-        <p className="auth-eyebrow">HUGE WORLD OF DESIGN · PRIVATE ACCESS</p>
-        <h1>{invited && signup ? <>Ваш<br/><em>кабінет.</em></> : signup ? <>Створити<br/><em>кабінет.</em></> : <>Особистий<br/><em>простір.</em></>}</h1>
-        <p className="auth-intro">
+      <section className="ask-card is-auth">
+        <div className="ask-art">
+          <Image
+            src="/images/request/table-evening.jpg"
+            alt="Вечірня їдальня: круглий стіл під увімкненою лампою, за вікном сутінки"
+            fill
+            priority
+            sizes="(max-width: 820px) 100vw, 720px"
+          />
+        </div>
+        <div className="ask-copy">
+        <Link href="/" className="auth-back"><ArrowLeft aria-hidden="true" /> На головну</Link>
+        <h1>{invited && signup ? 'Ваш кабінет' : signup ? 'Створити кабінет' : 'Особистий простір'}</h1>
+        <p className="ask-lead">
           {invited && signup
             ? `${name ? `${name.split(' ')[0]}, с` : 'С'}тудія вже додала ваш проєкт. Придумайте пароль — і одразу побачите етапи, фото, документи й платежі. Або увійдіть через Google з цією ж поштою.`
             : signup
@@ -131,41 +140,35 @@ export default function LoginPage() {
             </div>
           </div>
         ) : (
-          <form className="auth-form" onSubmit={handleSubmit}>
-            {signup && (
-              <div className="auth-row">
-                <label>Як до вас звертатися<input autoComplete="name" required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Олена"/></label>
-                <label>Телефон<input type="tel" autoComplete="tel" inputMode="tel" required maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+380 67 123 45 67"/></label>
-              </div>
-            )}
-            <label>Email<input type="email" autoComplete={signup ? 'email' : 'username'} required maxLength={254} readOnly={invited && signup} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com"/></label>
-            <label>
-              Пароль
-              <input type="password" autoComplete={signup ? 'new-password' : 'current-password'} required minLength={8} maxLength={256} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={signup ? 'Щонайменше 8 символів' : 'Ваш пароль'}/>
-            </label>
+          <form className="ask-form" onSubmit={handleSubmit}>
             {signup && (
               <>
-                <label>Звідки ви <span className="auth-optional">необов’язково</span><input autoComplete="address-level2" maxLength={120} value={city} onChange={(event) => setCity(event.target.value)} placeholder="Одеса, Аркадія"/></label>
-                <label>Кілька слів про себе <span className="auth-optional">необов’язково</span><textarea rows={3} maxLength={1000} value={about} onChange={(event) => setAbout(event.target.value)} placeholder="Наприклад: купили квартиру 70 м² у новобудові, хочемо світлий інтер’єр до літа"/></label>
+                <label className="ask-field"><span>Як до вас звертатися</span><input autoComplete="name" required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Олена"/></label>
+                <label className="ask-field"><span>Телефон</span><input type="tel" autoComplete="tel" inputMode="tel" required maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+380 67 123 45 67"/></label>
               </>
             )}
-            {error && <p className="auth-error" role="alert">{error}</p>}
-            <button type="submit" disabled={loading}>
+            <label className="ask-field is-wide"><span>Email</span><input type="email" autoComplete={signup ? 'email' : 'username'} required maxLength={254} readOnly={invited && signup} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com"/></label>
+            <label className="ask-field is-wide"><span>Пароль</span><input type="password" autoComplete={signup ? 'new-password' : 'current-password'} required minLength={8} maxLength={256} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={signup ? 'Щонайменше 8 символів' : 'Ваш пароль'}/></label>
+            {signup && (
+              <>
+                <label className="ask-field is-wide"><span>Звідки ви (необов’язково)</span><input autoComplete="address-level2" maxLength={120} value={city} onChange={(event) => setCity(event.target.value)} placeholder="Одеса, Аркадія"/></label>
+                <label className="ask-field is-wide"><span>Кілька слів про себе (необов’язково)</span><textarea rows={3} maxLength={1000} value={about} onChange={(event) => setAbout(event.target.value)} placeholder="Наприклад: купили квартиру 70 м² у новобудові, хочемо світлий інтер’єр до літа"/></label>
+              </>
+            )}
+            {error && <p className="ask-notice ask-notice--error" role="alert">{error}</p>}
+            <button className="ask-submit" type="submit" disabled={loading}>
               {loading
-                ? <><LoaderCircle className="auth-spinner" size={16}/> {signup ? 'Створюємо…' : 'Перевіряємо…'}</>
-                : <>{signup ? 'Створити кабінет' : 'Увійти'} <span>→</span></>}
+                ? <><LoaderCircle className="auth-spinner" size={18} aria-hidden="true"/> {signup ? 'Створюємо…' : 'Перевіряємо…'}</>
+                : (signup ? 'Створити кабінет' : 'Увійти')}
             </button>
           </form>
         )}
 
-        <div className="auth-note">
-          <ShieldCheck size={16}/>
-          <span>
-            {signup
-              ? 'Після реєстрації ви одразу потрапите в кабінет. Студія додасть ваш проєкт, і ви бачитимете етапи, документи й платежі.'
-              : 'Ще немає кабінету? '}
-            {!signup && <button type="button" className="auth-inline-link" onClick={() => switchMode('signup')}>Зареєструйтесь</button>}
-          </span>
+        <p className="auth-note">
+          {signup
+            ? 'Після реєстрації ви одразу потрапите в кабінет. Студія додасть ваш проєкт, і ви бачитимете етапи, документи й платежі.'
+            : <>Ще немає кабінету? <button type="button" onClick={() => switchMode('signup')}>Зареєструйтесь</button></>}
+        </p>
         </div>
       </section>
     </main>
