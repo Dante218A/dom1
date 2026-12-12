@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowUpRight, Check, MapPin, Video } from 'lucide-react'
+import { Check, MapPin, Video } from 'lucide-react'
 
 type MeetingFormat = 'online' | 'offline'
 type SubmissionStatus = 'success' | 'error' | ''
@@ -36,8 +36,6 @@ export function BookingForm() {
     const payload = {
       name: String(data.get('name') ?? '').trim(),
       phone: String(data.get('phone') ?? '').trim(),
-      email: String(data.get('email') ?? '').trim(),
-      projectType: String(data.get('projectType') ?? '').trim(),
       bookingDate: String(data.get('bookingDate') ?? ''),
       bookingTime: String(data.get('bookingTime') ?? ''),
       meetingFormat,
@@ -72,68 +70,62 @@ export function BookingForm() {
   }
 
   return (
-    <form className="consultation-form booking-card-form" onSubmit={handleSubmit}>
-      <p className="form-heading">Оберіть зручний час</p>
-      <div className="form-row">
-        <label className="form-field">
-          <span>Як до вас звертатись <i>*</i></span>
-          <input name="name" autoComplete="name" placeholder="Ваше ім’я" maxLength={100} required />
-        </label>
-        <label className="form-field">
-          <span>Телефон <i>*</i></span>
-          <input name="phone" type="tel" autoComplete="tel" placeholder="+380" maxLength={40} required />
-        </label>
-      </div>
+    <form className="ask-form" onSubmit={handleSubmit}>
+      <label className="ask-field">
+        <span>Як до вас звертатись</span>
+        <input name="name" autoComplete="name" placeholder="Ваше ім’я" maxLength={100} required />
+      </label>
+      <label className="ask-field">
+        <span>Телефон</span>
+        <input name="phone" type="tel" autoComplete="tel" placeholder="+380" maxLength={40} required />
+      </label>
 
-      <fieldset className="booking-pills">
-        <legend>Формат консультації <i>*</i></legend>
-        <label className={meetingFormat === 'online' ? 'is-selected' : ''}>
+      <fieldset className="ask-formats">
+        <legend>Формат консультації</legend>
+        <label>
           <input type="radio" name="meetingFormat" value="online" checked={meetingFormat === 'online'} onChange={() => setMeetingFormat('online')} />
           <Video aria-hidden="true" />
-          <span><strong>Онлайн</strong><small>Відеозустріч</small></span>
+          Онлайн
         </label>
-        <label className={meetingFormat === 'offline' ? 'is-selected' : ''}>
+        <label>
           <input type="radio" name="meetingFormat" value="offline" checked={meetingFormat === 'offline'} onChange={() => setMeetingFormat('offline')} />
           <MapPin aria-hidden="true" />
-          <span><strong>У студії</strong><small>Одеса</small></span>
+          У студії в Одесі
         </label>
       </fieldset>
 
-      <div className="form-row">
-        <label className="form-field">
-          <span>Бажана дата <i>*</i></span>
-          <input name="bookingDate" type="date" min={minimumDate || undefined} required />
-        </label>
-        <label className="form-field">
-          <span>Бажаний час <i>*</i></span>
-          <select name="bookingTime" defaultValue="" required>
-            <option value="" disabled>Оберіть час</option>
-            {timeOptions.map((time) => <option key={time} value={time}>{time}</option>)}
-          </select>
-        </label>
-      </div>
+      <label className="ask-field">
+        <span>Бажана дата</span>
+        <input name="bookingDate" type="date" min={minimumDate || undefined} required />
+      </label>
+      <label className="ask-field">
+        <span>Бажаний час (за Києвом)</span>
+        <select name="bookingTime" defaultValue="" required>
+          <option value="" disabled>Оберіть час</option>
+          {timeOptions.map((time) => <option key={time} value={time}>{time}</option>)}
+        </select>
+      </label>
 
-      <label className="form-field">
-        <span>Коротко про ваш проєкт</span>
+      <label className="ask-field is-wide">
+        <span>Коротко про ваш проєкт (необов’язково)</span>
         <textarea name="message" rows={2} maxLength={3000} placeholder="Місто, площа або питання, які хочете обговорити" />
       </label>
 
-      <label className="booking-honeypot" aria-hidden="true">
+      <label className="form-honeypot" aria-hidden="true">
         Не заповнюйте це поле
         <input name="website" tabIndex={-1} autoComplete="off" />
       </label>
 
-      <button className="submit-button" type="submit" disabled={isSubmitting}>
-        <span>{isSubmitting ? 'Надсилаємо…' : 'Записатися на консультацію'}</span>
-        <ArrowUpRight aria-hidden="true" />
+      <button className="ask-submit" type="submit" disabled={isSubmitting}>
+        {isSubmitting ? 'Надсилаємо…' : 'Записатися на консультацію'}
       </button>
-      <p className="form-privacy">Час за Києвом. Ми окремо підтвердимо зустріч телефоном або в месенджері.</p>
       {notice && (
-        <p className={`form-notice form-notice--${status}`} role="status">
+        <p className={`ask-notice ask-notice--${status}`} role="status">
           {status === 'success' && <Check aria-hidden="true" />}
           {notice}
         </p>
       )}
+      <p className="ask-privacy">Ми окремо підтвердимо зустріч телефоном або в месенджері.</p>
     </form>
   )
 }

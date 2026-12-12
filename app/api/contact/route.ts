@@ -105,14 +105,17 @@ export async function POST(request: Request) {
     message || 'Не додано',
   ].join('\n')
 
-  const emailed = await sendEmail({
-    subject: `${isBookingRequest ? 'Запис на консультацію' : 'Заявка на консультацію'} — ${name}`,
-    text,
-    replyTo: email,
-  })
+  const [emailed, telegrammed] = await Promise.all([
+    sendEmail({
+      subject: `${isBookingRequest ? 'Запис на консультацію' : 'Заявка на консультацію'} — ${name}`,
+      text,
+      replyTo: email,
+    }),
+    sendTelegram(`${text}\n\nВсі заявки: ${new URL(request.url).origin}/admin`),
+  ])
 
-  if (saved === 'ok' || emailed === 'ok') return NextResponse.json({ ok: true })
-  if (saved === 'not_configured' && emailed === 'not_configured') {
+  if (saved === 'ok' || emailed === 'ok' || telegrammed === 'ok') return NextResponse.json({ ok: true })
+  if (saved === 'not_configured' && emailed === 'not_configured' && telegrammed === 'not_configured') {
     return NextResponse.json(
       { error: 'Форма тимчасово не налаштована. Напишіть нам на hello@hugeworld.design.' },
       { status: 503 },
@@ -165,4 +168,26 @@ async function sendEmail({ subject, text, replyTo }: { subject: string; text: st
   } catch {
     return 'failed'
   }
+}
+
+// Sends the request to the studio's Telegram when the bot is set up in Vercel.
+// TELEGRAM_CHAT_ID may list several chats separated by commas.
+async function sendTelegram(text: string): Promise<Outcome> {
+  const token = process.env.TELEGRAM_BOT_TOKEN
+  const chatIds = (process.env.TELEGRAM_CHAT_ID || '').split(',').map((id) => id.trim()).filter(Boolean)
+  if (!token || chatIds.length === 0) return 'not_configured'
+  const results = await Promise.all(chatIds.map(async (chatId) => {
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text, link_preview_options: { is_disabled: true } }),
+        cache: 'no-store',
+      })
+      return response.ok
+    } catch {
+      return false
+    }
+  }))
+  return results.some(Boolean) ? 'ok' : 'failed'
 }

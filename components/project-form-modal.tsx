@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CalendarDays, Check, Mail, Phone, Video, X } from 'lucide-react'
+import Image from 'next/image'
+import { useEffect, useRef, useState } from 'react'
+import { X } from 'lucide-react'
 import { ConsultationForm } from '@/components/consultation-form'
 import { BookingForm } from '@/components/booking-form'
 import { STUDIO_PHONE, STUDIO_PHONE_HREF } from '@/lib/site-pages'
@@ -14,49 +15,47 @@ const TRIGGERS: { kind: RequestKind; selector: string }[] = [
   { kind: 'project', selector: 'a[href="#contact"], a[href="/#contact"], [data-project-form]' },
 ]
 
-const copy: Record<RequestKind, { kicker: string; title: ReactNode; text: string }> = {
+const pictures: Record<RequestKind, { src: string; alt: string }> = {
   project: {
-    kicker: 'Обговорити проєкт',
-    title: <>Розкажіть про <em>ваш простір</em></>,
-    text: 'Залиште контакти — ми зв’яжемося протягом робочого дня та домовимось про першу зустріч.',
+    src: '/images/request/room-evening.jpg',
+    alt: 'Вечірня вітальня з увімкненим латунним торшером, диваном і шкіряними кріслами',
   },
   booking: {
-    kicker: 'Запис на консультацію',
-    title: <>Почнемо з <em>розмови</em></>,
-    text: 'Оберіть зручні дату, час і формат — ми зв’яжемося й особисто підтвердимо зустріч.',
+    src: '/images/request/studio-evening.jpg',
+    alt: 'Стіл у студії ввечері: латунна лампа, плани квартир, зразки тканин і каменю',
   },
 }
 
-/** The dark-and-light request card: a short pitch on the left, the form on the right. */
+/**
+ * The request card: an evening scene painted from the studio's own photo, with the form over its dark side.
+ * «Обговорити проєкт» asks only for a name and a phone, the booking also for a date, time and format.
+ */
 export function RequestCard({ kind, onClose, formKey = 0 }: { kind: RequestKind; onClose?: () => void; formKey?: number }) {
-  const text = copy[kind]
+  const titleId = onClose ? 'project-modal-title' : undefined
   return (
-    <div className="project-modal-card">
+    <div className={`ask-card is-${kind}`}>
       {onClose && (
         <button type="button" className="project-modal-close" onClick={onClose} aria-label="Закрити форму">
           <X aria-hidden="true" />
         </button>
       )}
-      <div className="project-modal-side">
-        <p className="eyebrow">{text.kicker}</p>
-        <h2 id={onClose ? 'project-modal-title' : undefined}>{text.title}</h2>
-        <p>{text.text}</p>
-        {kind === 'booking' ? (
-          <ul>
-            <li><CalendarDays aria-hidden="true" /><span>Зручна для вас дата</span></li>
-            <li><Video aria-hidden="true" /><span>Онлайн або в студії в Одесі</span></li>
-            <li><Check aria-hidden="true" /><span>Особисте підтвердження зустрічі</span></li>
-          </ul>
-        ) : (
-          <ul>
-            <li><Phone aria-hidden="true" /><a href={STUDIO_PHONE_HREF}>{STUDIO_PHONE}</a></li>
-            <li><Mail aria-hidden="true" /><a href="mailto:hello@hugeworld.design">hello@hugeworld.design</a></li>
-          </ul>
-        )}
+      <div className="ask-art">
+        <Image key={kind} {...pictures[kind]} fill sizes="(max-width: 820px) 100vw, 800px" />
       </div>
-      <div className="project-modal-form">
-        {kind === 'booking' ? <BookingForm key={formKey} /> : <ConsultationForm key={formKey} />}
-      </div>
+      {kind === 'booking' ? (
+        <div className="ask-copy">
+          <h2 id={titleId}>Почнемо з розмови</h2>
+          <p className="ask-lead">Оберіть зручні дату, час і формат, а ми зв’яжемося й особисто підтвердимо зустріч.</p>
+          <BookingForm key={formKey} />
+        </div>
+      ) : (
+        <div className="ask-copy">
+          <h2 id={titleId}>Розкажіть про ваш простір</h2>
+          <p className="ask-lead">Залиште контакти, і ми зв’яжемося протягом робочого дня та домовимось про першу зустріч.</p>
+          <ConsultationForm key={formKey} />
+          <p className="ask-call">Або зателефонуйте: <a href={STUDIO_PHONE_HREF}>{STUDIO_PHONE}</a></p>
+        </div>
+      )}
     </div>
   )
 }

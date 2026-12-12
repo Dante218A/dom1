@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { ArrowUpRight, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 
 type SubmissionStatus = 'success' | 'error' | ''
 
+/** Short on purpose: a name and a phone are enough to call back, the rest is discussed in person. */
 export function ConsultationForm() {
   const [notice, setNotice] = useState('')
   const [status, setStatus] = useState<SubmissionStatus>('')
@@ -19,9 +20,6 @@ export function ConsultationForm() {
     const payload = {
       name: String(formData.get('name') ?? '').trim(),
       phone: String(formData.get('phone') ?? '').trim(),
-      email: String(formData.get('email') ?? '').trim(),
-      projectType: String(formData.get('projectType') ?? '').trim(),
-      message: String(formData.get('message') ?? '').trim(),
       website: String(formData.get('website') ?? '').trim(),
     }
 
@@ -61,51 +59,29 @@ export function ConsultationForm() {
   }
 
   return (
-    <form className="consultation-form" onSubmit={handleSubmit}>
-      <p className="form-heading">Кілька слів про ваш проєкт</p>
-      <label className="form-field">
-        <span>Як до вас звертатись <i>*</i></span>
+    <form className="ask-form" onSubmit={handleSubmit}>
+      <label className="ask-field">
+        <span>Як до вас звертатись</span>
         <input name="name" autoComplete="name" placeholder="Ваше ім’я" maxLength={100} required />
       </label>
-      <div className="form-row">
-        <label className="form-field">
-          <span>Телефон <i>*</i></span>
-          <input name="phone" type="tel" autoComplete="tel" placeholder="+380" maxLength={40} required />
-        </label>
-        <label className="form-field">
-          <span>Email</span>
-          <input name="email" type="email" autoComplete="email" placeholder="name@email.com" maxLength={254} />
-        </label>
-      </div>
-      <label className="form-field">
-        <span>Що плануємо?</span>
-        <select name="projectType" defaultValue="">
-          <option value="" disabled>Оберіть тип проєкту</option>
-          <option>Квартира</option>
-          <option>Приватний будинок</option>
-          <option>Комерційний простір</option>
-          <option>Поки не визначились</option>
-        </select>
-      </label>
-      <label className="form-field">
-        <span>Коротко про ваш задум</span>
-        <textarea name="message" rows={2} maxLength={3000} placeholder="Площа, місто, побажання — усе, що вже знаєте" />
+      <label className="ask-field">
+        <span>Телефон</span>
+        <input name="phone" type="tel" autoComplete="tel" placeholder="+380" maxLength={40} required />
       </label>
       <label className="form-honeypot" aria-hidden="true">
         Не заповнюйте це поле
         <input name="website" tabIndex={-1} autoComplete="off" />
       </label>
-      <button className="submit-button" type="submit" disabled={isSubmitting}>
+      <button className="ask-submit" type="submit" disabled={isSubmitting}>
         {isSubmitting ? 'Надсилаємо…' : 'Надіслати заявку'}
-        <ArrowUpRight aria-hidden="true" />
       </button>
-      <p className="form-privacy">Натискаючи кнопку, ви погоджуєтесь на обробку контактних даних для зв’язку з вами.</p>
       {notice && (
-        <p className={`form-notice form-notice--${status}`} role="status">
+        <p className={`ask-notice ask-notice--${status}`} role="status">
           {status === 'success' && <Check aria-hidden="true" />}
           {notice}
         </p>
       )}
+      <p className="ask-privacy">Натискаючи кнопку, ви погоджуєтесь на обробку контактних даних для зв’язку з вами.</p>
     </form>
   )
 }
