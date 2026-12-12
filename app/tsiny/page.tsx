@@ -3,7 +3,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import {
   ArrowRight,
-  ArrowUpRight,
   Building2,
   CalendarCheck,
   Clock,
@@ -125,36 +124,37 @@ export default function PricesPage() {
       <PriceCalculator kicker="03 / Калькулятор вартості" />
 
       <section className="prx-contact section-shell" id="contact" aria-labelledby="prx-contact-title">
-        <div className="prx-contact-card">
-          <div className="prx-contact-main">
-            <p className="eyebrow">04 / Зв’язатися</p>
-            <h2 id="prx-contact-title">Обговоримо <em>ваш простір?</em></h2>
-            <p>
+        <div className="ask-card is-contact">
+          <div className="ask-art">
+            <Image
+              src="/images/request/loft-evening.jpg"
+              alt="Вечірній лофт: шкіряний диван під латунною лампою, за вікном вогні міста"
+              fill
+              sizes="(max-width: 820px) 100vw, 800px"
+            />
+          </div>
+          <div className="ask-copy">
+            <p className="ask-kicker">04 / Зв’язатися</p>
+            <h2 id="prx-contact-title">Обговоримо ваш простір?</h2>
+            <p className="ask-lead">
               Розкажемо, з чого почати, відповімо на питання і назвемо точну вартість для вашого об’єкта.
             </p>
-            <Link className="prx-btn prx-btn-light" href="/booking">
-              Записатися на консультацію <ArrowRight aria-hidden="true" />
-            </Link>
-            <ul className="prx-contact-meta">
+            <Link className="ask-submit" href="/booking">Записатися на консультацію</Link>
+            <ul className="ask-channels">
+              {channels.map((channel) => (
+                <li key={channel.label}>
+                  <a href={channel.href} {...(channel.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                    <channel.icon aria-hidden="true" />
+                    {channel.value}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <ul className="ask-meta">
               <li><MapPin aria-hidden="true" /> вул. Дерибасівська, 12, Одеса</li>
               <li><Clock aria-hidden="true" /> Пн — Пт · 10:00–18:00</li>
             </ul>
           </div>
-
-          <ul className="prx-channels">
-            {channels.map((channel) => (
-              <li key={channel.label}>
-                <a href={channel.href} {...(channel.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                  <channel.icon aria-hidden="true" />
-                  <span>
-                    <small>{channel.label}</small>
-                    {channel.value}
-                  </span>
-                  <ArrowUpRight aria-hidden="true" className="prx-channel-arrow" />
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
